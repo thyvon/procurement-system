@@ -33,13 +33,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   EPurchaseLoginRequired,
   requiresEPurchaseLogin,
 } from "@/features/epurchase/components/login-required";
@@ -85,6 +78,8 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 
 interface SourceItemPickerProps {
   open: boolean;
+  /** Fixed by the button that opened the dialog — no type switch inside. */
+  sourceType: SourceType;
   onOpenChange: (open: boolean) => void;
   onAdd: (lines: PickedSourceLine[]) => void;
 }
@@ -98,11 +93,11 @@ interface SourceItemPickerProps {
  */
 export function SourceItemPicker({
   open,
+  sourceType,
   onOpenChange,
   onAdd,
 }: SourceItemPickerProps) {
   const t = useTranslations("invoices.form");
-  const [sourceType, setSourceType] = useState<SourceType>("pr");
   const [search, setSearch] = useState("");
   const [inputValue, setInputValue] = useState("");
   const [doc, setDoc] = useState<SelectedDoc | null>(null);
@@ -183,6 +178,9 @@ export function SourceItemPicker({
         value: String(d.id),
         label: "refNum" in d ? d.refNum : d.poRefNum,
         purpose: d.purpose,
+        // Secondary line under the ref in the dropdown: PRs show the
+        // requester, POs keep the purpose.
+        sub: "refNum" in d ? d.requester : d.purpose,
       })),
     [docs]
   );
@@ -278,30 +276,6 @@ export function SourceItemPicker({
           <EPurchaseLoginRequired />
         ) : (
           <div className="min-w-0 space-y-3">
-            <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[10rem_1fr]">
-              <Select
-                value={sourceType}
-                onValueChange={(value) => {
-                  const next = value === "po" ? "po" : "pr";
-                  setSourceType(next);
-                  setDoc(null);
-                  setSelectedIds(new Set());
-                  setSearch("");
-                }}
-                items={[
-                  { value: "pr", label: t("sourceTypePr") },
-                  { value: "po", label: t("sourceTypePo") },
-                ]}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t("sourceTypeLabel")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pr">{t("sourceTypePr")}</SelectItem>
-                  <SelectItem value="po">{t("sourceTypePo")}</SelectItem>
-                </SelectContent>
-              </Select>
-
               <Combobox
                 items={items}
                 value={doc ? String(doc.id) : null}
@@ -359,9 +333,9 @@ export function SourceItemPicker({
                       <ComboboxItem key={option.value} value={option.value}>
                         <span className="flex min-w-0 flex-col">
                           <span className="font-mono text-xs">{option.label}</span>
-                          {option.purpose && (
+                          {option.sub && (
                             <span className="truncate text-[11px] text-muted-foreground">
-                              {option.purpose}
+                              {option.sub}
                             </span>
                           )}
                         </span>
@@ -370,7 +344,6 @@ export function SourceItemPicker({
                   </ComboboxList>
                 </ComboboxContent>
               </Combobox>
-            </div>
 
             {listQuery.isError && !loginRequired ? (
               <p className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">

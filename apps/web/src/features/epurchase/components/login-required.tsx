@@ -34,7 +34,7 @@ export function EPurchaseLoginRequired() {
       skipWelcomeLoader()
       clearTokens()
       queryClient.clear()
-      router.push("/login")
+      router.push("/login?tab=company")
     },
   })
 

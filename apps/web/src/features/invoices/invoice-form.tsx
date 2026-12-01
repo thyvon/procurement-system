@@ -369,7 +369,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
   const meQuery = useMe();
   const [form, setForm] = useState<InvoiceFormValue>(() => toForm(null));
   const [hydratedId, setHydratedId] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSource, setPickerSource] = useState<"pr" | "po" | null>(null);
 
   const showQuery = useQuery({
     queryKey: ["invoices", "detail", invoiceId],
@@ -1329,15 +1329,26 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     {t("addLine")}
                   </Button>
                   {sourcedLines ? (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => setPickerOpen(true)}
-                    >
-                      <Link2 className="size-3" />
-                      {t("linkItems")}
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => setPickerSource("pr")}
+                      >
+                        <Link2 className="size-3" />
+                        {t("linkPr")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => setPickerSource("po")}
+                      >
+                        <Link2 className="size-3" />
+                        {t("linkPo")}
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               }
@@ -1366,10 +1377,13 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
         </Card>
       </fieldset>
 
-      {sourcedLines ? (
+      {sourcedLines && pickerSource ? (
         <SourceItemPicker
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
+          open
+          sourceType={pickerSource}
+          onOpenChange={(open) => {
+            if (!open) setPickerSource(null);
+          }}
           onAdd={appendPickedLines}
         />
       ) : null}

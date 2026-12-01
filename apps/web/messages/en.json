@@ -627,6 +627,12 @@
       "description": "You signed in with Email. Sign out and choose the E-Purchase option to view E-Purchase items.",
       "switchAccount": "Switch account"
     },
+    "sessionExpired": {
+      "title": "E-Purchase session expired",
+      "description": "Your E-Purchase session has expired. Please log in again with E-Purchase to continue.",
+      "relogin": "Relogin with E-Purchase",
+      "dismiss": "Dismiss"
+    },
     "table": {
       "active": "Active",
       "inactive": "Inactive"
@@ -969,16 +975,14 @@
       "save": "Save",
       "saving": "Saving...",
       "cancel": "Cancel",
-      "linkItems": "Link items from PR/PO",
+      "linkPr": "PR",
+      "linkPo": "PO",
       "sourceHint": "At least one line must be linked to a PR or PO item before saving.",
       "prRef": "PR Ref",
       "poRef": "PO Ref",
       "itemCode": "Item Code",
       "sourcePickerTitle": "Link items from ePurchase",
       "sourcePickerDescription": "Pick a PR or PO, then tick the items to add as invoice lines.",
-      "sourceTypeLabel": "Source type",
-      "sourceTypePr": "Purchase requisition (PR)",
-      "sourceTypePo": "Purchase order (PO)",
       "sourceDocumentPlaceholderPr": "Search PR reference...",
       "sourceDocumentPlaceholderPo": "Search PO reference...",
       "sourceDocumentEmpty": "No documents found",

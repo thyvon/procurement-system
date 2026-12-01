@@ -2,8 +2,8 @@
 
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Mail, Lock, Eye, EyeOff, Package, ShoppingCart, FileText, Truck, ClipboardCheck, Warehouse, CircleAlert, Loader2 } from "lucide-react";
 import { authLogin } from "@/lib/api/auth/auth";
@@ -30,7 +30,13 @@ type LoginFormValues = Pick<LoginRequest, "email" | "password">;
 
 function LoginForm() {
   const t = useTranslations("auth");
-  const [tab, setTab] = useState("email");
+  // ?tab=company opens the E-Purchase tab directly — the session-expired
+  // dialog and the "Switch account" banner deep-link here so the officer
+  // can relogin with E-Purchase without hunting for the tab.
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(
+    searchParams.get("tab") === "company" ? "company" : "email"
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -281,7 +287,11 @@ export default function LoginPage() {
 
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-sm">
-            <LoginForm />
+            {/* useSearchParams needs a Suspense boundary on prerendered
+                routes; the fallback renders only for the first paint. */}
+            <Suspense fallback={null}>
+              <LoginForm />
+            </Suspense>
           </div>
         </div>
       </div>
