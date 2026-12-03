@@ -42,7 +42,10 @@ class InvoiceService
         Invoice::TYPE_PRO_PURCHASE_INVOICE => 'PI',
     ];
 
-    public function __construct(private readonly CodeGenerationService $codes) {}
+    public function __construct(
+        private readonly CodeGenerationService $codes,
+        private readonly InvoicePaymentService $payments,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  from invoiceData()
@@ -52,6 +55,8 @@ class InvoiceService
         $this->ensureProInvoiceIsSourced($data);
 
         return DB::transaction(function () use ($data, $user): Invoice {
+            $paymentType = $data['payment_type'] ?? Invoice::PAYMENT_TYPE_FULL_PAYMENT;
+
             $invoice = Invoice::create([
                 'entity_id' => $user->entity_id,
                 'code' => $this->codes->next(self::PREFIXES[$data['type']], Invoice::class, $user->entity_id),
@@ -64,7 +69,8 @@ class InvoiceService
                 'supplier_address' => $data['supplier_address'] ?? null,
                 'transaction_type' => $data['transaction_type'] ?? null,
                 ...$this->resolveCashLink($data),
-                'paid_at' => $this->derivePaidAt($data),
+                'payment_type' => $paymentType,
+                ...$this->resolveDeposit($data, $paymentType),
                 'payment_term' => $data['payment_term'] ?? null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
@@ -82,6 +88,10 @@ class InvoiceService
 
             $this->syncLines($invoice, $data, $user);
 
+            $this->ensureDepositWithinTotal($invoice);
+
+            $this->payments->syncDerived($invoice);
+
             $this->ensureWithinCashRequestBalance($invoice);
 
             return $invoice->refresh();
@@ -98,6 +108,8 @@ class InvoiceService
         $this->ensureProInvoiceIsSourced($data);
 
         return DB::transaction(function () use ($invoice, $data, $user): Invoice {
+            $paymentType = $data['payment_type'] ?? $invoice->payment_type;
+
             $invoice->update([
                 'invoice_number' => $data['invoice_number'],
                 'supplier_name' => $data['supplier_name'],
@@ -106,7 +118,8 @@ class InvoiceService
                 'supplier_address' => $data['supplier_address'] ?? null,
                 'transaction_type' => $data['transaction_type'] ?? null,
                 ...$this->resolveCashLink($data),
-                'paid_at' => $this->derivePaidAt($data),
+                'payment_type' => $paymentType,
+                ...$this->resolveDeposit($data, $paymentType),
                 'payment_term' => $data['payment_term'] ?? null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
@@ -124,6 +137,10 @@ class InvoiceService
             $invoice->lines()->forceDelete();
 
             $this->syncLines($invoice, $data, $user);
+
+            $this->ensureDepositWithinTotal($invoice);
+
+            $this->payments->syncDerived($invoice);
 
             $this->ensureWithinCashRequestBalance($invoice);
 
@@ -197,22 +214,6 @@ class InvoiceService
     }
 
     /**
-     * `paid_at` is derived, never client-accepted: cash-settled invoices
-     * (petty_cash, advance) are paid on their invoice date; credit invoices
-     * are not paid yet. Recomputed on every write so switching the
-     * transaction type re-stamps (or clears) it.
-     *
-     * @param  array<string, mixed>  $data
-     */
-    private function derivePaidAt(array $data): ?string
-    {
-        return match ($data['transaction_type'] ?? null) {
-            Invoice::TRANSACTION_TYPE_PETTY_CASH, Invoice::TRANSACTION_TYPE_ADVANCE => $data['invoice_date'],
-            default => null,
-        };
-    }
-
-    /**
      * The cash link is server-owned: a cash-settled invoice stores the
      * referenced request's id and derives `cash_reference` from its code
      * (a reference must point at an existing request of the same type);
@@ -247,6 +248,34 @@ class InvoiceService
         return [
             'cash_request_id' => $cashRequest->getKey(),
             'cash_reference' => $cashRequest->code,
+        ];
+    }
+
+    /**
+     * Deposit fields only apply to Deposit invoices: a Full Payment invoice
+     * clears both columns, so switching payment type in the form wipes a
+     * stale deposit. A submitted amount without an explicit type is stored
+     * as a fixed value. A Deposit with no amount is valid — it simply has
+     * nothing paid yet (unpaid until payments arrive).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{deposit_type: string|null, deposit_value: float|null}
+     */
+    private function resolveDeposit(array $data, string $paymentType): array
+    {
+        if ($paymentType !== Invoice::PAYMENT_TYPE_DEPOSIT) {
+            return ['deposit_type' => null, 'deposit_value' => null];
+        }
+
+        $value = $data['deposit_value'] ?? null;
+
+        if ($value === null) {
+            return ['deposit_type' => null, 'deposit_value' => null];
+        }
+
+        return [
+            'deposit_type' => $data['deposit_type'] ?? Invoice::DEPOSIT_TYPE_VALUE,
+            'deposit_value' => (float) $value,
         ];
     }
 
@@ -289,6 +318,33 @@ class InvoiceService
                     number_format($usedUsd, 2, '.', ''),
                     number_format(max($approvedUsd - $usedUsd, 0), 2, '.', ''),
                 ),
+            ]);
+        }
+    }
+
+    /**
+     * A deposit may not exceed the invoice it sits on: a percent caps at
+     * 100% of the total and a fixed value must fit within it. Runs after
+     * syncLines has written the final totals, inside the write transaction,
+     * so a violation rolls the whole write back.
+     */
+    private function ensureDepositWithinTotal(Invoice $invoice): void
+    {
+        $depositDue = $invoice->depositDue();
+
+        if ($depositDue === null) {
+            return;
+        }
+
+        if ($invoice->deposit_type === Invoice::DEPOSIT_TYPE_PERCENT && (float) $invoice->deposit_value > 100) {
+            throw ValidationException::withMessages([
+                'deposit_value' => 'The deposit percent cannot exceed 100%.',
+            ]);
+        }
+
+        if (round($depositDue, 2) > round((float) $invoice->total, 2)) {
+            throw ValidationException::withMessages([
+                'deposit_value' => 'The deposit cannot exceed the invoice total.',
             ]);
         }
     }

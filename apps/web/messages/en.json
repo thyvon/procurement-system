@@ -871,6 +871,7 @@
       "paymentTerm": "Payment term",
       "transactionType": "Transaction type",
       "total": "Total",
+      "paymentStatus": "Payment",
       "status": "Status",
       "createdBy": "Created by",
       "date": "Updated"
@@ -934,6 +935,16 @@
         "credit2w": "Credit 2 weeks",
         "credit1m": "Credit 1 month"
       },
+      "paymentType": "Payment type",
+      "paymentTypes": {
+        "fullPayment": "Full payment",
+        "deposit": "Deposit"
+      },
+      "deposit": "Deposit amount",
+      "depositTypes": {
+        "value": "Value",
+        "percent": "Percent"
+      },
       "invoiceDate": "Invoice date",
       "dueDate": "Due date",
       "currency": "Currency",
@@ -972,7 +983,8 @@
       "removeLine": "Remove line",
       "subtotal": "Subtotal",
       "total": "Total",
-      "save": "Save",
+      "draft": "Draft",
+      "saveRecord": "Save Record",
       "saving": "Saving...",
       "cancel": "Cancel",
       "linkPr": "PR",
@@ -994,10 +1006,36 @@
       "sourceNoLines": "This document has no items.",
       "addSelected": "Add selected ({count})",
       "created": "Invoice created.",
-      "updated": "Invoice updated."
+      "updated": "Invoice updated.",
+      "recorded": "Invoice recorded."
     },
     "detail": {
       "subtitle": "Invoice"
+    },
+    "payments": {
+      "title": "Payments",
+      "description": "Record a payment against this invoice.",
+      "addPayment": "Add payment",
+      "amount": "Amount",
+      "paidDate": "Paid date",
+      "exchangeRate": "Rate",
+      "method": "Method",
+      "reference": "Reference",
+      "notes": "Notes",
+      "paid": "Paid",
+      "balanceDue": "Balance due",
+      "depositDue": "Deposit due",
+      "statusUnpaid": "Unpaid",
+      "statusPartial": "Partial",
+      "statusPaid": "Paid",
+      "void": "Void",
+      "confirmVoid": "Void payment",
+      "voidDescription": "Void this payment? The invoice totals are recalculated.",
+      "added": "Payment recorded.",
+      "voided": "Payment voided.",
+      "empty": "No payments recorded yet.",
+      "saving": "Saving...",
+      "cancel": "Cancel"
     }
   },
   "payments": {

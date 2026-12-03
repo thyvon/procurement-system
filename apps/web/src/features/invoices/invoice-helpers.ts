@@ -5,12 +5,17 @@ const PAYMENT_TERM_KEYS = [
   "credit_1m",
 ] as const;
 const TX_TYPE_KEYS = ["petty_cash", "advance", "credit"] as const;
+const DEPOSIT_TYPE_KEYS = ["value", "percent"] as const;
 
 type FormLabelKey =
   | "paymentTerms.nonCredit"
   | "paymentTerms.credit1w"
   | "paymentTerms.credit2w"
   | "paymentTerms.credit1m"
+  | "paymentTypes.fullPayment"
+  | "paymentTypes.deposit"
+  | "depositTypes.value"
+  | "depositTypes.percent"
   | "txTypes.pettyCash"
   | "txTypes.advance"
   | "txTypes.credit";
@@ -24,6 +29,11 @@ export type PaymentTermOption = {
 
 export type TxTypeOption = {
   value: (typeof TX_TYPE_KEYS)[number];
+  label: string;
+};
+
+export type DepositTypeOption = {
+  value: (typeof DEPOSIT_TYPE_KEYS)[number];
   label: string;
 };
 
@@ -44,6 +54,20 @@ function txTypeLabels(t: FormTranslator): Record<string, string> {
   };
 }
 
+function paymentTypeLabels(t: FormTranslator): Record<string, string> {
+  return {
+    full_payment: t("paymentTypes.fullPayment"),
+    deposit: t("paymentTypes.deposit"),
+  };
+}
+
+function depositTypeLabels(t: FormTranslator): Record<string, string> {
+  return {
+    value: t("depositTypes.value"),
+    percent: t("depositTypes.percent"),
+  };
+}
+
 export function paymentTermLabel(
   t: FormTranslator,
   value: string | null | undefined
@@ -60,6 +84,14 @@ export function txTypeLabel(
   return txTypeLabels(t)[value] ?? value;
 }
 
+export function paymentTypeLabel(
+  t: FormTranslator,
+  value: string | null | undefined
+): string {
+  if (!value) return "";
+  return paymentTypeLabels(t)[value] ?? value;
+}
+
 export function paymentTermOptions(t: FormTranslator): PaymentTermOption[] {
   return PAYMENT_TERM_KEYS.map((value) => ({
     value,
@@ -71,6 +103,13 @@ export function txTypeOptions(t: FormTranslator): TxTypeOption[] {
   return TX_TYPE_KEYS.map((value) => ({
     value,
     label: txTypeLabels(t)[value],
+  }));
+}
+
+export function depositTypeOptions(t: FormTranslator): DepositTypeOption[] {
+  return DEPOSIT_TYPE_KEYS.map((value) => ({
+    value,
+    label: depositTypeLabels(t)[value],
   }));
 }
 

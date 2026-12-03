@@ -5,8 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Link2, Plus, Save } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Link2, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -61,6 +62,7 @@ import {
 } from "@/features/purchase-orders/components/supplier-picker";
 import { INVOICE_BRANCHES, type InvoiceBranch } from "./invoice-branches";
 import {
+  depositTypeOptions,
   paymentTermOptions,
   resolveLineDiscounts,
   sumLineDiscounts,
@@ -89,6 +91,8 @@ type LineForm = {
 
 type TransactionType = "petty_cash" | "advance" | "credit";
 type PaymentTerm = "non_credit" | "credit_1w" | "credit_2w" | "credit_1m";
+type PaymentType = "full_payment" | "deposit";
+type DepositType = "value" | "percent";
 
 type InvoiceFormValue = {
   invoiceNumber: string;
@@ -99,6 +103,11 @@ type InvoiceFormValue = {
   transactionType: TransactionType | "";
   cashRequestId: string;
   paymentTerm: PaymentTerm | "";
+  paymentType: PaymentType;
+  /** How the deposit is entered — fixed value or percent of the total. */
+  depositType: DepositType;
+  /** Raw entry as typed; empty means "no deposit yet". */
+  depositValue: string;
   invoiceDate: Date | undefined;
   dueDate: Date | undefined;
   currency: "USD" | "KHR";
@@ -139,6 +148,9 @@ const EMPTY_FORM: InvoiceFormValue = {
   transactionType: "",
   cashRequestId: "",
   paymentTerm: "",
+  paymentType: "full_payment",
+  depositType: "value",
+  depositValue: "",
   invoiceDate: undefined,
   dueDate: undefined,
   currency: "USD",
@@ -314,6 +326,11 @@ function toForm(resource?: InvoiceResource | null): InvoiceFormValue {
     transactionType: (resource.transactionType as TransactionType | null) ?? "",
     cashRequestId: resource.cashRequestId ?? "",
     paymentTerm: (resource.paymentTerm as PaymentTerm | null) ?? "",
+    paymentType:
+      resource.paymentType === "deposit" ? "deposit" : "full_payment",
+    depositType: resource.depositType === "percent" ? "percent" : "value",
+    depositValue:
+      resource.depositValue != null ? String(resource.depositValue) : "",
     invoiceDate: toDate(resource.invoiceDate),
     dueDate: toDate(resource.dueDate),
     currency: resource.currency === "KHR" ? "KHR" : "USD",
@@ -361,6 +378,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
   const t = useTranslations("invoices.form");
   const txTypeSelectOptions = txTypeOptions(t);
   const paymentTermSelectOptions = paymentTermOptions(t);
+  const depositTypeSelectOptions = depositTypeOptions(t);
   const isEdit = Boolean(invoiceId);
   const { type, client, sourcedLines, supplierPicker, managePermission } =
     INVOICE_BRANCHES[branch];
@@ -452,6 +470,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
     value: string;
     label: string;
     remainingUsd: number | null;
+    requester: string | null;
   }[] = (
     form.transactionType === "advance"
       ? advanceRequestsQuery.data?.data ?? []
@@ -460,6 +479,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
     value: r.id,
     label: r.code,
     remainingUsd: Number(r.remainingAmountUsd ?? 0),
+    requester: r.createdBy ?? null,
   }));
   // Edit mode: the linked request may have left the approved list since the
   // invoice was created — keep its label from the stored reference code.
@@ -475,6 +495,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
       value: showQuery.data.cashRequestId,
       label: showQuery.data.cashReference,
       remainingUsd: null,
+      requester: null,
     });
   }
   // Cascade: the department list stays empty until a division is picked,
@@ -598,6 +619,26 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
       : round((discountedBase * vatRate) / 100, 2);
   const total = discountedBase + vat;
 
+  // UX-only preview of what the API will store as the deposit due —
+  // percent resolves against this invoice's total.
+  const depositEntered = toNumber(form.depositValue);
+  const depositPreview =
+    form.paymentType === "deposit" &&
+    form.depositValue.trim() !== "" &&
+    Number.isFinite(depositEntered) &&
+    depositEntered > 0
+      ? form.depositType === "percent"
+        ? round((total * depositEntered) / 100, 2)
+        : depositEntered
+      : null;
+
+  // Cash reference applies only to cash transaction types: for credit
+  // (and before a type is picked) the field stays visible but blank and
+  // disabled — the API drops the link either way.
+  const cashReferenceDisabled =
+    form.transactionType !== "petty_cash" &&
+    form.transactionType !== "advance";
+
   // UX-only gate: the API's 422 is the source of truth.
   const missingLines = form.lines.some(hasLineError);
   // Pro-branch mirror of the API rule: at least one line must carry a
@@ -617,7 +658,9 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
     !missingSource;
 
   const saveMutation = useMutation({
-    mutationFn: async (): Promise<string> => {
+    mutationFn: async (
+      mode: "draft" | "record"
+    ): Promise<{ id: string; mode: "draft" | "record" }> => {
       const payload: StoreInvoiceRequest = {
         type,
         invoice_number: form.invoiceNumber.trim(),
@@ -630,6 +673,15 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
           form.transactionType as StoreInvoiceRequest["transaction_type"],
         cash_request_id: form.cashRequestId.trim() || null,
         payment_term: form.paymentTerm as StoreInvoiceRequest["payment_term"],
+        payment_type: form.paymentType,
+        deposit_type:
+          form.paymentType === "deposit" && form.depositValue.trim() !== ""
+            ? form.depositType
+            : null,
+        deposit_value:
+          form.paymentType === "deposit" && form.depositValue.trim() !== ""
+            ? toNumber(form.depositValue)
+            : null,
         invoice_date: toDateInput(form.invoiceDate) ?? "",
         due_date: toDateInput(form.dueDate),
         currency: form.currency,
@@ -659,17 +711,38 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
         })),
       };
 
+      let id: string;
       if (isEdit) {
         unwrap(await client.update(invoiceId!, payload, withAuth()));
-        return invoiceId!;
+        id = invoiceId!;
+      } else {
+        const created = unwrap<{ id: string }>(
+          await client.store(payload, withAuth())
+        );
+        id = created.id;
       }
-      const created = unwrap<{ id: string }>(
-        await client.store(payload, withAuth())
-      );
-      return created.id;
+
+      if (mode === "record") {
+        try {
+          unwrap(await client.status(id, { status: "recorded" }, withAuth()));
+        } catch (error) {
+          // The invoice exists now — land on it instead of the empty form,
+          // where a retry would create a duplicate.
+          if (!isEdit) {
+            router.push(`/invoices/${branch}/${id}/edit`);
+          }
+          throw error;
+        }
+      }
+      return { id, mode };
     },
-    onSuccess: (id) => {
+    onSuccess: ({ id, mode }) => {
       qc.invalidateQueries({ queryKey: ["invoices"] });
+      if (mode === "record") {
+        toast.success(t("recorded"));
+        router.push(`/invoices/${branch}/${id}`);
+        return;
+      }
       toast.success(isEdit ? t("updated") : t("created"));
       if (!isEdit) {
         router.push(`/invoices/${branch}/${id}/edit`);
@@ -727,10 +800,14 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
           </CardHeader>
           <CardContent className="min-w-0 space-y-3">
             {/* Two columns only from lg — with the 256px sidebar the md
-                columns are ~176px. */}
-            <div className="grid grid-cols-1 gap-x-16 gap-y-3 lg:grid-cols-2">
+                columns are ~176px. Left (invoice details) takes 60%, the
+                right supplier section 40%. */}
+            <div className="grid grid-cols-1 gap-x-16 gap-y-3 lg:grid-cols-[60fr_40fr]">
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
+                {/* Two label-aligned rows below xl, one four-column row
+                    (label | value | label | value) from xl so both pairs
+                    share the same column edges as Currency + Rate. */}
+                <div className="grid grid-cols-[auto_1fr] items-center gap-2 xl:grid-cols-[auto_1fr_auto_1fr]">
                   <Label className={fieldLabelClass}>
                     {t("invoiceDate")} <RequiredMark />
                   </Label>
@@ -738,11 +815,9 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     value={form.invoiceDate}
                     onChange={(date) => patch({ invoiceDate: date })}
                     placeholder={t("invoiceDate")}
-                    className="flex-1"
+                    className="min-w-24 w-full"
                   />
-                </div>
 
-                <div className="flex items-center gap-2">
                   <Label htmlFor="inv-number" className={fieldLabelClass}>
                     {t("invoiceNumber")} <RequiredMark />
                   </Label>
@@ -751,12 +826,13 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     value={form.invoiceNumber}
                     onChange={(e) => patch({ invoiceNumber: e.target.value })}
                     placeholder={t("invoiceNumberPlaceholder")}
-                    className="flex-1"
+                    className="min-w-24 w-full"
                   />
                 </div>
 
-                {/* Two label-aligned rows below xl, one inline row from xl. */}
-                <div className="grid grid-cols-[auto_1fr] items-center gap-2 xl:flex">
+                {/* Two label-aligned rows below xl, one four-column row
+                    from xl — same column edges as Invoice date + Number. */}
+                <div className="grid grid-cols-[auto_1fr] items-center gap-2 xl:grid-cols-[auto_1fr_auto_1fr]">
                   <Label htmlFor="inv-currency" className={fieldLabelClass}>
                     {t("currency")}
                   </Label>
@@ -772,7 +848,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                   >
                     <SelectTrigger
                       id="inv-currency"
-                      className="min-w-24 w-full flex-1"
+                      className="min-w-24 w-full"
                     >
                       <SelectValue placeholder={t("currency")} />
                     </SelectTrigger>
@@ -782,10 +858,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     </SelectContent>
                   </Select>
 
-                  <Label
-                    htmlFor="inv-rate"
-                    className={`${fieldLabelClass} xl:w-auto`}
-                  >
+                  <Label htmlFor="inv-rate" className={fieldLabelClass}>
                     {t("exchangeRate")}{" "}
                     {form.currency === "KHR" ? <RequiredMark /> : null}
                   </Label>
@@ -799,11 +872,14 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     onChange={(e) => patch({ exchangeRate: e.target.value })}
                     placeholder={t("exchangeRatePlaceholder")}
                     disabled={form.currency !== "KHR"}
-                    className="min-w-24 flex-1 text-right"
+                    className="min-w-24 w-full text-right"
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* Same four-column pairing as the rows above; the cash
+                    reference stays in the row for every type — blank and
+                    disabled when it does not apply. */}
+                <div className="grid grid-cols-[auto_1fr] items-center gap-2 xl:grid-cols-[auto_1fr_auto_1fr]">
                   <Label className={fieldLabelClass}>
                     {t("transactionType")} <RequiredMark />
                   </Label>
@@ -821,7 +897,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                     }}
                     items={txTypeSelectOptions}
                   >
-                    <SelectTrigger className="w-full flex-1">
+                    <SelectTrigger className="min-w-24 w-full">
                       <SelectValue placeholder={t("transactionTypePlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -832,34 +908,32 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
 
-                {form.transactionType !== "credit" &&
-                  form.transactionType !== "" && (
-                    <div className="flex items-center gap-2">
-                      <Label className={fieldLabelClass}>
-                        {t("cashReference")} <RequiredMark />
-                      </Label>
-                      <Combobox
-                        items={cashReferenceOptions}
-                        value={form.cashRequestId || null}
-                        itemToStringLabel={(value) =>
-                          cashReferenceOptions.find(
-                            (option) => option.value === value
-                          )?.label ?? ""
-                        }
-                        onValueChange={(value) =>
-                          patch({ cashRequestId: value ?? "" })
-                        }
-                      >
-                        <ComboboxInput
-                          placeholder={t("cashReferencePlaceholder")}
-                          className="flex-1"
-                        />
-                        <ComboboxContent>
-                          <ComboboxEmpty>
-                            {t("cashReferenceEmpty")}
-                          </ComboboxEmpty>
+                  <Label className={fieldLabelClass}>
+                    {t("cashReference")}{" "}
+                    {cashReferenceDisabled ? null : <RequiredMark />}
+                  </Label>
+                  <Combobox
+                    items={cashReferenceOptions}
+                    value={form.cashRequestId || null}
+                    itemToStringLabel={(value) =>
+                      cashReferenceOptions.find(
+                        (option) => option.value === value
+                      )?.label ?? ""
+                    }
+                    onValueChange={(value) =>
+                      patch({ cashRequestId: value ?? "" })
+                    }
+                  >
+                    <ComboboxInput
+                      placeholder={t("cashReferencePlaceholder")}
+                      disabled={cashReferenceDisabled}
+                      className="min-w-24 w-full"
+                    />
+                    <ComboboxContent>
+                      <ComboboxEmpty>
+                        {t("cashReferenceEmpty")}
+                      </ComboboxEmpty>
                           <ComboboxList>
                             {(option) => (
                               <ComboboxItem
@@ -868,6 +942,11 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                               >
                                 <span className="flex min-w-0 flex-col">
                                   <span>{option.label}</span>
+                                  {option.requester ? (
+                                    <span className="text-[11px] text-muted-foreground">
+                                      {option.requester}
+                                    </span>
+                                  ) : null}
                                   {option.remainingUsd != null && (
                                     <span className="text-[11px] text-muted-foreground">
                                       {t("cashReferenceRemaining", {
@@ -882,10 +961,48 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                               </ComboboxItem>
                             )}
                           </ComboboxList>
-                        </ComboboxContent>
-                      </Combobox>
-                    </div>
-                  )}
+                    </ComboboxContent>
+                  </Combobox>
+                </div>
+
+                {/* Label in column 1, the checkbox pair in column 2 —
+                    columns 3-4 stay empty so the row keeps the shared
+                    column edges. */}
+                <div className="grid grid-cols-[auto_1fr] items-center gap-2 xl:grid-cols-[auto_1fr_auto_1fr]">
+                  <Label className={fieldLabelClass}>{t("paymentType")}</Label>
+                  {/* Mutually exclusive pair — one invoice-level enum, so
+                      checking one switches away from the other (unchecking
+                      the active one is a no-op: the field always has a
+                      value). */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+                    <label
+                      htmlFor="inv-payment-full"
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <Checkbox
+                        id="inv-payment-full"
+                        checked={form.paymentType === "full_payment"}
+                        onCheckedChange={(checked) =>
+                          checked && patch({ paymentType: "full_payment" })
+                        }
+                      />
+                      {t("paymentTypes.fullPayment")}
+                    </label>
+                    <label
+                      htmlFor="inv-payment-deposit"
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <Checkbox
+                        id="inv-payment-deposit"
+                        checked={form.paymentType === "deposit"}
+                        onCheckedChange={(checked) =>
+                          checked && patch({ paymentType: "deposit" })
+                        }
+                      />
+                      {t("paymentTypes.deposit")}
+                    </label>
+                  </div>
+                </div>
               </div>
 
               {/* -ml-8/pl-8 centers the border in the grid's 64px gap. */}
@@ -1321,6 +1438,70 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       },
                     ]
                   : []),
+                // Sits below the totals as a payment note, not a cost
+                // component: shown only while the Deposit type is checked.
+                ...(form.paymentType === "deposit"
+                  ? [
+                      {
+                        key: "deposit",
+                        label: t("deposit"),
+                        value: (
+                          <div className="flex items-center justify-end gap-2">
+                            <Select
+                              value={form.depositType}
+                              onValueChange={(value) =>
+                                patch({
+                                  depositType:
+                                    (value as DepositType) || "value",
+                                })
+                              }
+                              items={depositTypeSelectOptions}
+                            >
+                              <SelectTrigger
+                                aria-label={t("deposit")}
+                                className="h-8 w-28"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {depositTypeSelectOptions.map((option) => (
+                                  <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                  >
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Input
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              step="any"
+                              max={
+                                form.depositType === "percent"
+                                  ? 100
+                                  : undefined
+                              }
+                              value={form.depositValue}
+                              onChange={(e) =>
+                                patch({ depositValue: e.target.value })
+                              }
+                              placeholder="0"
+                              aria-label={t("deposit")}
+                              className={summaryInputClass}
+                            />
+                            {depositPreview !== null ? (
+                              <span className="text-sm tabular-nums text-muted-foreground">
+                                ≈ {formatMoney(depositPreview, form.currency)}
+                              </span>
+                            ) : null}
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
               ]}
               footerLeading={
                 <div className="flex flex-wrap items-center gap-2">
@@ -1391,11 +1572,27 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
       {locked ? null : (
         <div className="flex items-center justify-end gap-2">
           <Button
-            onClick={() => saveMutation.mutate()}
+            variant="outline"
+            onClick={() => saveMutation.mutate("draft")}
             disabled={saveMutation.isPending || !canSave}
           >
             <Save />
-            <span>{saveMutation.isPending ? t("saving") : t("save")}</span>
+            <span>
+              {saveMutation.isPending && saveMutation.variables === "draft"
+                ? t("saving")
+                : t("draft")}
+            </span>
+          </Button>
+          <Button
+            onClick={() => saveMutation.mutate("record")}
+            disabled={saveMutation.isPending || !canSave}
+          >
+            <CheckCircle2 />
+            <span>
+              {saveMutation.isPending && saveMutation.variables === "record"
+                ? t("saving")
+                : t("saveRecord")}
+            </span>
           </Button>
         </div>
       )}

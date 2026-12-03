@@ -5,6 +5,8 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { InvoiceLineResource } from './invoiceLineResource';
+import type { InvoicePaymentResource } from './invoicePaymentResource';
+import type { InvoiceResourceBalanceDueUsd } from './invoiceResourceBalanceDueUsd';
 
 export interface InvoiceResource {
   id: string;
@@ -27,6 +29,14 @@ export interface InvoiceResource {
   cashRequestId: string | null;
   /** @nullable */
   paymentTerm: string | null;
+  paymentType: string;
+  depositType: string;
+  /** @nullable */
+  depositValue: number | null;
+  /** @nullable */
+  depositDue: number | null;
+  /** @nullable */
+  depositDueUsd: number | null;
   invoiceDate: string;
   /** @nullable */
   dueDate: string | null;
@@ -39,6 +49,10 @@ export interface InvoiceResource {
   discountAmount: number;
   total: number;
   grandTotalUsd: number;
+  paidAmountUsd: number;
+  /** @nullable */
+  balanceDueUsd: InvoiceResourceBalanceDueUsd;
+  paymentStatus: string;
   /** @nullable */
   notes: string | null;
   /** @nullable */
@@ -50,4 +64,5 @@ export interface InvoiceResource {
   /** @nullable */
   createdById: number | null;
   lines?: InvoiceLineResource[];
+  payments?: InvoicePaymentResource[];
 }

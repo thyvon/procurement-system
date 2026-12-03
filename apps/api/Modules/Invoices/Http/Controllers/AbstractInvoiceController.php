@@ -6,14 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Invoices\Http\Requests\IndexInvoicesRequest;
+use Modules\Invoices\Http\Requests\StoreInvoicePaymentRequest;
 use Modules\Invoices\Http\Requests\StoreInvoiceRequest;
 use Modules\Invoices\Http\Requests\UpdateInvoiceRequest;
 use Modules\Invoices\Http\Requests\UpdateInvoiceStatusRequest;
+use Modules\Invoices\Http\Resources\InvoicePaymentResource;
 use Modules\Invoices\Http\Resources\InvoiceResource;
 use Modules\Invoices\Models\Invoice;
+use Modules\Invoices\Models\InvoicePayment;
 use Modules\Invoices\Repositories\InvoiceRepositoryInterface;
+use Modules\Invoices\Services\InvoicePaymentService;
 use Modules\Invoices\Services\InvoiceService;
 
 /**
@@ -27,6 +32,7 @@ abstract class AbstractInvoiceController extends Controller
     public function __construct(
         private readonly InvoiceRepositoryInterface $repo,
         private readonly InvoiceService $service,
+        private readonly InvoicePaymentService $payments,
     ) {}
 
     /**
@@ -78,7 +84,7 @@ abstract class AbstractInvoiceController extends Controller
         $this->ensureOwned($invoice);
         $this->authorize('view', $invoice);
 
-        return new InvoiceResource($invoice->load(['lines', 'creator']));
+        return new InvoiceResource($invoice->load(['lines', 'creator', 'payments.creator']));
     }
 
     public function update(UpdateInvoiceRequest $request, Invoice $invoice): InvoiceResource
@@ -119,6 +125,36 @@ abstract class AbstractInvoiceController extends Controller
         $this->service->ensureDeletable($invoice);
 
         $this->repo->delete($invoice);
+
+        return ApiResponse::success(['deleted' => true]);
+    }
+
+    public function storePayment(StoreInvoicePaymentRequest $request, Invoice $invoice): JsonResponse
+    {
+        $this->ensureOwned($invoice);
+        $this->authorize('update', $invoice);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $payment = $this->payments->store($invoice, $request->validated(), $user);
+
+        return ApiResponse::success(new InvoicePaymentResource($payment), 201);
+    }
+
+    public function destroyPayment(Request $request, Invoice $invoice, InvoicePayment $payment): JsonResponse
+    {
+        $this->ensureOwned($invoice);
+        $this->authorize('update', $invoice);
+
+        if ($payment->invoice_id !== $invoice->getKey()) {
+            abort(404);
+        }
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $this->payments->void($payment, $user);
 
         return ApiResponse::success(['deleted' => true]);
     }

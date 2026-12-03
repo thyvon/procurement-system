@@ -5,8 +5,10 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { UpdateInvoiceRequestCurrency } from './updateInvoiceRequestCurrency';
+import type { UpdateInvoiceRequestDepositType } from './updateInvoiceRequestDepositType';
 import type { UpdateInvoiceRequestLinesItem } from './updateInvoiceRequestLinesItem';
 import type { UpdateInvoiceRequestPaymentTerm } from './updateInvoiceRequestPaymentTerm';
+import type { UpdateInvoiceRequestPaymentType } from './updateInvoiceRequestPaymentType';
 import type { UpdateInvoiceRequestTransactionType } from './updateInvoiceRequestTransactionType';
 import type { UpdateInvoiceRequestType } from './updateInvoiceRequestType';
 
@@ -29,6 +31,11 @@ export interface UpdateInvoiceRequest {
   /** @nullable */
   cash_request_id?: string | null;
   payment_term: UpdateInvoiceRequestPaymentTerm;
+  payment_type?: UpdateInvoiceRequestPaymentType;
+  /** @nullable */
+  deposit_type?: UpdateInvoiceRequestDepositType;
+  /** @nullable */
+  deposit_value?: number | null;
   invoice_date: string;
   /** @nullable */
   due_date?: string | null;

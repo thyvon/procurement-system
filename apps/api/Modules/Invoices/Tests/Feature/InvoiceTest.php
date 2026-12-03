@@ -777,7 +777,7 @@ it('compares the budget in USD for foreign-currency invoices', function () {
     ])->assertStatus(201);
 });
 
-it('derives paid_at from the invoice date for cash-settled invoices', function () {
+it('stamps paid_at from the invoice date through the full payment row', function () {
     $cashRequest = linkedCashRequest(CashRequest::TYPE_PETTY_CASH, 'PC-001');
 
     $id = storeInvoice([
@@ -787,21 +787,27 @@ it('derives paid_at from the invoice date for cash-settled invoices', function (
     ])
         ->assertStatus(201)
         ->assertJsonPath('data.paidAt', '2026-10-01 00:00')
+        ->assertJsonPath('data.paymentStatus', 'paid')
         ->json('data.id');
-
-    expect(Invoice::query()->findOrFail($id)->paid_at?->format('Y-m-d'))->toBe('2026-10-01');
-});
-
-it('leaves paid_at empty for credit invoices', function () {
-    $id = storeInvoice()->json('data.id');
 
     $invoice = Invoice::query()->findOrFail($id);
 
-    expect($invoice->transaction_type)->toBe('credit')
+    // The stamp now comes from the ledger: one system full-payment row.
+    expect($invoice->paid_at?->format('Y-m-d'))->toBe('2026-10-01')
+        ->and($invoice->payments()->where('is_auto', true)->count())->toBe(1);
+});
+
+it('leaves paid_at empty for deposit invoices until a payment exists', function () {
+    $id = storeInvoice(['payment_type' => Invoice::PAYMENT_TYPE_DEPOSIT])->json('data.id');
+
+    $invoice = Invoice::query()->findOrFail($id);
+
+    expect($invoice->payment_type)->toBe('deposit')
+        ->and($invoice->payment_status)->toBe('unpaid')
         ->and($invoice->paid_at)->toBeNull();
 });
 
-it('re-stamps paid_at on update when the transaction type changes', function () {
+it('re-stamps paid_at from the payment type, not the transaction type', function () {
     $advanceRequest = linkedCashRequest(CashRequest::TYPE_ADVANCE, 'CSH-001');
     $pettyRequest = linkedCashRequest(CashRequest::TYPE_PETTY_CASH, 'PC-002');
 
@@ -809,32 +815,57 @@ it('re-stamps paid_at on update when the transaction type changes', function () 
         'transaction_type' => Invoice::TRANSACTION_TYPE_ADVANCE,
         'cash_request_id' => $advanceRequest->getKey(),
         'invoice_date' => '2026-10-01',
+        'payment_type' => Invoice::PAYMENT_TYPE_DEPOSIT,
     ])->json('data.id');
+
+    // A deposit starts unpaid regardless of the transaction type.
+    expect(Invoice::query()->findOrFail($id)->paid_at)->toBeNull();
 
     $this->actingAs($this->admin, 'sanctum')
         ->patchJson("/api/v1/direct-purchase-invoices/{$id}", invoicePayload([
             'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
             'cash_request_id' => $pettyRequest->getKey(),
             'invoice_date' => '2026-10-15',
+            'payment_type' => Invoice::PAYMENT_TYPE_DEPOSIT,
         ]))
         ->assertOk()
         // The link re-stamps too: reference follows the newly picked request.
         ->assertJsonPath('data.cashReference', 'PC-002')
-        ->assertJsonPath('data.cashRequestId', $pettyRequest->getKey());
+        ->assertJsonPath('data.cashRequestId', $pettyRequest->getKey())
+        ->assertJsonPath('data.paidAt', null);
 
-    expect(Invoice::query()->findOrFail($id)->paid_at?->format('Y-m-d'))->toBe('2026-10-15');
+    // Switching to full payment creates the system row and stamps paid_at.
+    $this->actingAs($this->admin, 'sanctum')
+        ->patchJson("/api/v1/direct-purchase-invoices/{$id}", invoicePayload([
+            'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+            'cash_request_id' => $pettyRequest->getKey(),
+            'invoice_date' => '2026-10-15',
+            'payment_type' => Invoice::PAYMENT_TYPE_FULL_PAYMENT,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('data.paymentStatus', 'paid')
+        ->assertJsonPath('data.paidAt', '2026-10-15 00:00');
 
-    // Moving to credit clears the stamp and the cash link again.
+    expect(Invoice::query()->findOrFail($id)->payments()->where('is_auto', true)->count())->toBe(1);
+
+    // Moving to credit clears the stamp and the cash link again; back on
+    // deposit the system row disappears with it.
     $this->actingAs($this->admin, 'sanctum')
         ->patchJson("/api/v1/direct-purchase-invoices/{$id}", invoicePayload([
             'transaction_type' => Invoice::TRANSACTION_TYPE_CREDIT,
             'cash_request_id' => null,
+            'payment_type' => Invoice::PAYMENT_TYPE_DEPOSIT,
         ]))
         ->assertOk()
         ->assertJsonPath('data.cashReference', null)
-        ->assertJsonPath('data.cashRequestId', null);
+        ->assertJsonPath('data.cashRequestId', null)
+        ->assertJsonPath('data.paymentStatus', 'unpaid')
+        ->assertJsonPath('data.paidAt', null);
 
-    expect(Invoice::query()->findOrFail($id)->paid_at)->toBeNull();
+    $invoice = Invoice::query()->findOrFail($id);
+
+    expect($invoice->paid_at)->toBeNull()
+        ->and($invoice->payments()->where('is_auto', true)->count())->toBe(0);
 });
 
 it('rejects an unknown transaction type or payment term', function () {

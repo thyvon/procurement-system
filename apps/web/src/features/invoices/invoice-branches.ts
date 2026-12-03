@@ -1,6 +1,8 @@
 import {
   invoicesDirectPurchaseInvoicesDestroy,
   invoicesDirectPurchaseInvoicesIndex,
+  invoicesDirectPurchaseInvoicesPaymentsDestroy,
+  invoicesDirectPurchaseInvoicesPaymentsStore,
   invoicesDirectPurchaseInvoicesShow,
   invoicesDirectPurchaseInvoicesStatus,
   invoicesDirectPurchaseInvoicesStore,
@@ -9,6 +11,8 @@ import {
 import {
   invoicesProPurchaseInvoicesDestroy,
   invoicesProPurchaseInvoicesIndex,
+  invoicesProPurchaseInvoicesPaymentsDestroy,
+  invoicesProPurchaseInvoicesPaymentsStore,
   invoicesProPurchaseInvoicesShow,
   invoicesProPurchaseInvoicesStatus,
   invoicesProPurchaseInvoicesStore,
@@ -16,6 +20,7 @@ import {
 } from "@/lib/api/pro-purchase-invoice/pro-purchase-invoice";
 import type { InvoicesDirectPurchaseInvoicesIndexParams } from "@/lib/api/model/invoicesDirectPurchaseInvoicesIndexParams";
 import type { InvoicesDirectPurchaseInvoicesIndexStatus } from "@/lib/api/model/invoicesDirectPurchaseInvoicesIndexStatus";
+import type { StoreInvoicePaymentRequest } from "@/lib/api/model/storeInvoicePaymentRequest";
 import type { StoreInvoiceRequest } from "@/lib/api/model/storeInvoiceRequest";
 import type { UpdateInvoiceRequest } from "@/lib/api/model/updateInvoiceRequest";
 import type { UpdateInvoiceStatusRequest } from "@/lib/api/model/updateInvoiceStatusRequest";
@@ -53,6 +58,22 @@ interface InvoiceBranchClient {
     options?: RequestInit
   ): Promise<Envelope>;
   destroy(invoice: string, options?: RequestInit): Promise<Envelope>;
+  /** Record a payment against the invoice (`POST .../payments`). */
+  storePayment(
+    invoice: string,
+    payload: StoreInvoicePaymentRequest,
+    options?: RequestInit
+  ): Promise<Envelope>;
+  /**
+   * Void a payment (`DELETE .../payments/{payment}`). IDs are ULIDs, but the
+   * generated client types the path param as `number` — the URL builder only
+   * interpolates it, so the cast stays at this boundary.
+   */
+  destroyPayment(
+    invoice: string,
+    payment: string,
+    options?: RequestInit
+  ): Promise<Envelope>;
 }
 
 interface InvoiceBranchConfig {
@@ -90,6 +111,8 @@ export const INVOICE_BRANCHES: Record<InvoiceBranch, InvoiceBranchConfig> = {
       update: invoicesDirectPurchaseInvoicesUpdate,
       status: invoicesDirectPurchaseInvoicesStatus,
       destroy: invoicesDirectPurchaseInvoicesDestroy,
+      storePayment: invoicesDirectPurchaseInvoicesPaymentsStore,
+      destroyPayment: invoicesDirectPurchaseInvoicesPaymentsDestroy,
     },
   },
   "pro-purchase-inv": {
@@ -104,6 +127,8 @@ export const INVOICE_BRANCHES: Record<InvoiceBranch, InvoiceBranchConfig> = {
       update: invoicesProPurchaseInvoicesUpdate,
       status: invoicesProPurchaseInvoicesStatus,
       destroy: invoicesProPurchaseInvoicesDestroy,
+      storePayment: invoicesProPurchaseInvoicesPaymentsStore,
+      destroyPayment: invoicesProPurchaseInvoicesPaymentsDestroy,
     },
   },
 };

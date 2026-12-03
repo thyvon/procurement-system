@@ -27,6 +27,9 @@ use Modules\Invoices\Database\Factories\InvoiceFactory;
     'cash_reference',
     'cash_request_id',
     'payment_term',
+    'payment_type',
+    'deposit_type',
+    'deposit_value',
     'invoice_date',
     'due_date',
     'currency',
@@ -37,6 +40,8 @@ use Modules\Invoices\Database\Factories\InvoiceFactory;
     'discount_amount',
     'total',
     'grand_total_usd',
+    'paid_amount_usd',
+    'payment_status',
     'notes',
     'paid_at',
     'created_by',
@@ -94,6 +99,36 @@ class Invoice extends Model
         self::PAYMENT_TERM_CREDIT_1M,
     ];
 
+    public const PAYMENT_TYPE_FULL_PAYMENT = 'full_payment';
+
+    public const PAYMENT_TYPE_DEPOSIT = 'deposit';
+
+    public const PAYMENT_TYPES = [
+        self::PAYMENT_TYPE_FULL_PAYMENT,
+        self::PAYMENT_TYPE_DEPOSIT,
+    ];
+
+    public const DEPOSIT_TYPE_VALUE = 'value';
+
+    public const DEPOSIT_TYPE_PERCENT = 'percent';
+
+    public const DEPOSIT_TYPES = [
+        self::DEPOSIT_TYPE_VALUE,
+        self::DEPOSIT_TYPE_PERCENT,
+    ];
+
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PARTIAL = 'partial';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    public const PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID,
+        self::PAYMENT_STATUS_PARTIAL,
+        self::PAYMENT_STATUS_PAID,
+    ];
+
     protected static function newFactory(): InvoiceFactory
     {
         return InvoiceFactory::new();
@@ -105,14 +140,35 @@ class Invoice extends Model
             'invoice_date' => 'date',
             'due_date' => 'date',
             'exchange_rate' => 'decimal:6',
+            'deposit_value' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'vat_amount' => 'decimal:2',
             'vat_percent' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'total' => 'decimal:2',
             'grand_total_usd' => 'decimal:2',
+            'paid_amount_usd' => 'decimal:2',
             'paid_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The deposit owed on this invoice in its own currency: the entered
+     * value, or the entered percent of the invoice total. Null unless the
+     * invoice is a Deposit carrying an amount — Full Payment invoices and
+     * deposit invoices without an amount have no deposit due.
+     */
+    public function depositDue(): ?float
+    {
+        if ($this->payment_type !== self::PAYMENT_TYPE_DEPOSIT || $this->deposit_value === null) {
+            return null;
+        }
+
+        $value = (float) $this->deposit_value;
+
+        return $this->deposit_type === self::DEPOSIT_TYPE_PERCENT
+            ? round(((float) $this->total) * $value / 100, 2)
+            : $value;
     }
 
     /**
@@ -121,6 +177,17 @@ class Invoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(InvoiceLine::class)->orderBy('position');
+    }
+
+    /**
+     * The payment ledger in chronological order; the derived paid-ness
+     * columns on the invoice are recomputed from these rows only.
+     *
+     * @return HasMany<InvoicePayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(InvoicePayment::class)->orderBy('paid_at');
     }
 
     /**

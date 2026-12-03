@@ -2,6 +2,7 @@
 
 namespace Modules\Invoices\Http\Resources;
 
+use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
@@ -28,6 +29,11 @@ class InvoiceResource extends JsonResource
      *     cashReference: string|null,
      *     cashRequestId: string|null,
      *     paymentTerm: string|null,
+     *     paymentType: string|null,
+     *     depositType: string|null,
+     *     depositValue: float|null,
+     *     depositDue: float|null,
+     *     depositDueUsd: float|null,
      *     invoiceDate: string|null,
      *     dueDate: string|null,
      *     currency: string,
@@ -38,16 +44,22 @@ class InvoiceResource extends JsonResource
      *     discountAmount: float,
      *     total: float,
      *     grandTotalUsd: float,
+     *     paidAmountUsd: float,
+     *     balanceDueUsd: float,
+     *     paymentStatus: string|null,
      *     notes: string|null,
      *     paidAt: string|null,
      *     updatedAt: string|null,
      *     createdBy: string|null,
      *     createdById: int|null,
      *     lines: MissingValue|Collection,
+     *     payments: MissingValue|Collection,
      * }
      */
     public function toArray(Request $request): array
     {
+        $depositDue = $this->depositDue();
+
         return [
             'id' => $this->id,
             'code' => $this->code,
@@ -62,6 +74,13 @@ class InvoiceResource extends JsonResource
             'cashReference' => $this->cash_reference,
             'cashRequestId' => $this->cash_request_id,
             'paymentTerm' => $this->payment_term,
+            'paymentType' => $this->payment_type,
+            'depositType' => $this->deposit_type,
+            'depositValue' => $this->deposit_value !== null ? (float) $this->deposit_value : null,
+            'depositDue' => $depositDue,
+            'depositDueUsd' => $depositDue !== null
+                ? Currency::toUsd($depositDue, (string) $this->currency, (float) $this->exchange_rate)
+                : null,
             'invoiceDate' => $this->invoice_date?->format('Y-m-d'),
             'dueDate' => $this->due_date?->format('Y-m-d'),
             'currency' => (string) $this->currency,
@@ -72,6 +91,12 @@ class InvoiceResource extends JsonResource
             'discountAmount' => (float) $this->discount_amount,
             'total' => (float) $this->total,
             'grandTotalUsd' => (float) $this->grand_total_usd,
+            'paidAmountUsd' => (float) $this->paid_amount_usd,
+            'balanceDueUsd' => max(
+                round((float) $this->grand_total_usd - (float) $this->paid_amount_usd, 2),
+                0,
+            ),
+            'paymentStatus' => $this->payment_status,
             'notes' => $this->notes,
             'paidAt' => $this->paid_at?->format('Y-m-d H:i'),
             'updatedAt' => $this->updated_at?->format('Y-m-d H:i'),
@@ -79,6 +104,9 @@ class InvoiceResource extends JsonResource
             'createdById' => $this->created_by,
             'lines' => $this->relationLoaded('lines')
                 ? InvoiceLineResource::collection($this->lines)
+                : new MissingValue,
+            'payments' => $this->relationLoaded('payments')
+                ? InvoicePaymentResource::collection($this->payments)
                 : new MissingValue,
         ];
     }

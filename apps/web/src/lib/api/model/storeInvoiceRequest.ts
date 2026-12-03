@@ -5,8 +5,10 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { StoreInvoiceRequestCurrency } from './storeInvoiceRequestCurrency';
+import type { StoreInvoiceRequestDepositType } from './storeInvoiceRequestDepositType';
 import type { StoreInvoiceRequestLinesItem } from './storeInvoiceRequestLinesItem';
 import type { StoreInvoiceRequestPaymentTerm } from './storeInvoiceRequestPaymentTerm';
+import type { StoreInvoiceRequestPaymentType } from './storeInvoiceRequestPaymentType';
 import type { StoreInvoiceRequestTransactionType } from './storeInvoiceRequestTransactionType';
 import type { StoreInvoiceRequestType } from './storeInvoiceRequestType';
 
@@ -29,6 +31,11 @@ export interface StoreInvoiceRequest {
   /** @nullable */
   cash_request_id?: string | null;
   payment_term: StoreInvoiceRequestPaymentTerm;
+  payment_type?: StoreInvoiceRequestPaymentType;
+  /** @nullable */
+  deposit_type?: StoreInvoiceRequestDepositType;
+  /** @nullable */
+  deposit_value?: number | null;
   invoice_date: string;
   /** @nullable */
   due_date?: string | null;

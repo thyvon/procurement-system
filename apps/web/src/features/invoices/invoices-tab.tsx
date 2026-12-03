@@ -33,6 +33,7 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { type DataTableFeatures } from "@/components/ui/data-table-features";
 import { useMe } from "@/hooks/use-me";
 import { InvoiceStatusBadge } from "./components/invoice-status-badge";
+import { InvoicePaymentBadge } from "./components/invoice-payment-badge";
 import { INVOICE_BRANCHES, type InvoiceBranch, type InvoiceIndexStatus } from "./invoice-branches";
 import { paymentTermLabel, txTypeLabel } from "./invoice-helpers";
 
@@ -48,6 +49,7 @@ type InvoiceRow = {
   grandTotalUsd: number;
   currency: string;
   status: string;
+  paymentStatus: string | null;
   updatedAt: string | null;
   createdBy: string | null;
   createdById: number | null;
@@ -71,6 +73,7 @@ function toRow(resource: InvoiceResource): InvoiceRow {
     grandTotalUsd: resource.grandTotalUsd,
     currency: resource.currency,
     status: resource.status,
+    paymentStatus: resource.paymentStatus ?? null,
     updatedAt: resource.updatedAt,
     createdBy: resource.createdBy ?? null,
     createdById: resource.createdById ?? null,
@@ -189,6 +192,14 @@ function useInvoiceColumns({
           </span>
         );
       },
+    }),
+    columnHelper.accessor("paymentStatus", {
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={tc("paymentStatus")} />
+      ),
+      cell: ({ row }) => (
+        <InvoicePaymentBadge status={row.getValue("paymentStatus")} />
+      ),
     }),
     columnHelper.accessor("status", {
       header: ({ column }) => (
@@ -366,7 +377,7 @@ export function InvoicesTab({ branch }: { branch: InvoiceBranch }) {
   });
 
   if (query.isPending) {
-    return <DataTableSkeleton columns={11} actions={2} />;
+    return <DataTableSkeleton columns={12} actions={2} />;
   }
 
   const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 };

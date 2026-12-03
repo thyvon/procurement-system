@@ -28,11 +28,14 @@ import type {
   InvoicesProPurchaseInvoicesDestroy200,
   InvoicesProPurchaseInvoicesIndex200,
   InvoicesProPurchaseInvoicesIndexParams,
+  InvoicesProPurchaseInvoicesPaymentsDestroy200,
+  InvoicesProPurchaseInvoicesPaymentsStore201,
   InvoicesProPurchaseInvoicesShow200,
   InvoicesProPurchaseInvoicesStatus200,
   InvoicesProPurchaseInvoicesStore201,
   InvoicesProPurchaseInvoicesUpdate200,
   ModelNotFoundExceptionResponse,
+  StoreInvoicePaymentRequest,
   StoreInvoiceRequest,
   UpdateInvoiceRequest,
   UpdateInvoiceStatusRequest,
@@ -980,6 +983,292 @@ export function useInvoicesProPurchaseInvoicesStatus<TData = Awaited<ReturnType<
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getInvoicesProPurchaseInvoicesStatusQueryOptions(invoice,updateInvoiceStatusRequest,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse201 = {
+  data: InvoicesProPurchaseInvoicesPaymentsStore201
+  status: 201
+}
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse401 = {
+  data: AuthenticationExceptionResponse
+  status: 401
+}
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse403 = {
+  data: AuthorizationExceptionResponse
+  status: 403
+}
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse404 = {
+  data: ModelNotFoundExceptionResponse
+  status: 404
+}
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponseSuccess = (invoicesProPurchaseInvoicesPaymentsStoreResponse201) & {
+  headers: Headers;
+};
+export type invoicesProPurchaseInvoicesPaymentsStoreResponseError = (invoicesProPurchaseInvoicesPaymentsStoreResponse401 | invoicesProPurchaseInvoicesPaymentsStoreResponse403 | invoicesProPurchaseInvoicesPaymentsStoreResponse404 | invoicesProPurchaseInvoicesPaymentsStoreResponse422) & {
+  headers: Headers;
+};
+
+export type invoicesProPurchaseInvoicesPaymentsStoreResponse = (invoicesProPurchaseInvoicesPaymentsStoreResponseSuccess | invoicesProPurchaseInvoicesPaymentsStoreResponseError)
+
+export const getInvoicesProPurchaseInvoicesPaymentsStoreUrl = (invoice: string,) => {
+
+
+
+
+  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pro-purchase-invoices/${invoice}/payments`
+}
+
+export const invoicesProPurchaseInvoicesPaymentsStore = async (invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options?: RequestInit): Promise<invoicesProPurchaseInvoicesPaymentsStoreResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+const res = await fetch(getInvoicesProPurchaseInvoicesPaymentsStoreUrl(invoice),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(storeInvoicePaymentRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: invoicesProPurchaseInvoicesPaymentsStoreResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as invoicesProPurchaseInvoicesPaymentsStoreResponse
+}
+
+
+
+
+
+export const getInvoicesProPurchaseInvoicesPaymentsStoreQueryKey = (invoice: string,
+    storeInvoicePaymentRequest?: StoreInvoicePaymentRequest,) => {
+    return [
+    'POST', `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pro-purchase-invoices/${invoice}/payments`, storeInvoicePaymentRequest
+    ] as const;
+    }
+
+
+export const getInvoicesProPurchaseInvoicesPaymentsStoreQueryOptions = <TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse>(invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvoicesProPurchaseInvoicesPaymentsStoreQueryKey(invoice,storeInvoicePaymentRequest);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>> = ({ signal }) => invoicesProPurchaseInvoicesPaymentsStore(invoice,storeInvoicePaymentRequest, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: invoice !== null && invoice !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InvoicesProPurchaseInvoicesPaymentsStoreQueryResult = NonNullable<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>>
+export type InvoicesProPurchaseInvoicesPaymentsStoreQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse
+
+
+export function useInvoicesProPurchaseInvoicesPaymentsStore<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse>(
+ invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInvoicesProPurchaseInvoicesPaymentsStore<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse>(
+ invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInvoicesProPurchaseInvoicesPaymentsStore<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse>(
+ invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useInvoicesProPurchaseInvoicesPaymentsStore<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse | ValidationExceptionResponse>(
+ invoice: string,
+    storeInvoicePaymentRequest: StoreInvoicePaymentRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsStore>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInvoicesProPurchaseInvoicesPaymentsStoreQueryOptions(invoice,storeInvoicePaymentRequest,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponse200 = {
+  data: InvoicesProPurchaseInvoicesPaymentsDestroy200
+  status: 200
+}
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponse401 = {
+  data: AuthenticationExceptionResponse
+  status: 401
+}
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponse403 = {
+  data: AuthorizationExceptionResponse
+  status: 403
+}
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponse404 = {
+  data: ModelNotFoundExceptionResponse
+  status: 404
+}
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponseSuccess = (invoicesProPurchaseInvoicesPaymentsDestroyResponse200) & {
+  headers: Headers;
+};
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponseError = (invoicesProPurchaseInvoicesPaymentsDestroyResponse401 | invoicesProPurchaseInvoicesPaymentsDestroyResponse403 | invoicesProPurchaseInvoicesPaymentsDestroyResponse404) & {
+  headers: Headers;
+};
+
+export type invoicesProPurchaseInvoicesPaymentsDestroyResponse = (invoicesProPurchaseInvoicesPaymentsDestroyResponseSuccess | invoicesProPurchaseInvoicesPaymentsDestroyResponseError)
+
+export const getInvoicesProPurchaseInvoicesPaymentsDestroyUrl = (invoice: string,
+    payment: string,) => {
+
+
+
+
+  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pro-purchase-invoices/${invoice}/payments/${payment}`
+}
+
+export const invoicesProPurchaseInvoicesPaymentsDestroy = async (invoice: string,
+    payment: string, options?: RequestInit): Promise<invoicesProPurchaseInvoicesPaymentsDestroyResponse> => {
+
+  const res = await fetch(getInvoicesProPurchaseInvoicesPaymentsDestroyUrl(invoice,payment),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: invoicesProPurchaseInvoicesPaymentsDestroyResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as invoicesProPurchaseInvoicesPaymentsDestroyResponse
+}
+
+
+
+
+
+export const getInvoicesProPurchaseInvoicesPaymentsDestroyQueryKey = (invoice: string,
+    payment: string,) => {
+    return [
+    'DELETE', `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pro-purchase-invoices/${invoice}/payments/${payment}`
+    ] as const;
+    }
+
+
+export const getInvoicesProPurchaseInvoicesPaymentsDestroyQueryOptions = <TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(invoice: string,
+    payment: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvoicesProPurchaseInvoicesPaymentsDestroyQueryKey(invoice,payment);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>> = ({ signal }) => invoicesProPurchaseInvoicesPaymentsDestroy(invoice,payment, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: invoice !== null && invoice !== undefined && payment !== null && payment !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InvoicesProPurchaseInvoicesPaymentsDestroyQueryResult = NonNullable<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>>
+export type InvoicesProPurchaseInvoicesPaymentsDestroyQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse
+
+
+export function useInvoicesProPurchaseInvoicesPaymentsDestroy<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ invoice: string,
+    payment: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInvoicesProPurchaseInvoicesPaymentsDestroy<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ invoice: string,
+    payment: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInvoicesProPurchaseInvoicesPaymentsDestroy<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ invoice: string,
+    payment: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useInvoicesProPurchaseInvoicesPaymentsDestroy<TData = Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ invoice: string,
+    payment: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesProPurchaseInvoicesPaymentsDestroy>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInvoicesProPurchaseInvoicesPaymentsDestroyQueryOptions(invoice,payment,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
