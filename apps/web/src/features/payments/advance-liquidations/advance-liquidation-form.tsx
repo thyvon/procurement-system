@@ -651,7 +651,7 @@ export function AdvanceLiquidationForm({
                       placeholder={t("description")}
                       aria-label={t("description")}
                       rows={1}
-                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm"
+                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                     />
                   ),
                 },
@@ -720,7 +720,7 @@ export function AdvanceLiquidationForm({
                         width: "w-32",
                         align: "right" as const,
                         cell: (line: LineForm) => (
-                          <div className="flex h-8 items-center justify-end text-sm tabular-nums">
+                          <div className="flex h-8 items-center justify-end text-xs tabular-nums">
                             {formatMoney(
                               lineAmountUsd(
                                 toNumber(line.amount),

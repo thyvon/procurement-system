@@ -132,7 +132,7 @@ function LineCombobox({
         disabled={disabled}
         className={cn(
           cellInputClass,
-          "[&_input]:text-sm [&_input]:placeholder:text-sm"
+          "[&_input]:text-xs [&_input]:placeholder:text-xs"
         )}
       />
       <ComboboxContent>
@@ -742,7 +742,7 @@ export function CashClearanceForm({ clearanceId, onBack }: CashClearanceFormProp
                       placeholder={t("description")}
                       aria-label={t("description")}
                       rows={1}
-                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm"
+                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                     />
                   ),
                 },
@@ -939,7 +939,7 @@ export function CashClearanceForm({ clearanceId, onBack }: CashClearanceFormProp
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <div className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <div className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(lineAmountOf(line), "USD")}
                     </div>
                   ),

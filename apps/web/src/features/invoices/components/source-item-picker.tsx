@@ -40,6 +40,11 @@ import type { EPurchasePo, EPurchasePosPage } from "@/features/epurchase/epurcha
 import type { EPurchasePoLine } from "@/features/epurchase/epurchase-pos-detail";
 import type { EPurchasePr, EPurchasePrsPage } from "@/features/epurchase/epurchase-prs-page";
 import type { EPurchasePrLine } from "@/features/epurchase/epurchase-pr-detail";
+import {
+  buildSourceDocOptions,
+  prRemainingQty,
+  qtyToText,
+} from "../source-options";
 
 /** One line as the invoice form receives it from the picker. */
 export type PickedSourceLine = {
@@ -163,8 +168,13 @@ export function SourceItemPicker({
 
   const listQuery = sourceType === "pr" ? prsQuery : posQuery;
   const linesQuery = sourceType === "pr" ? prLinesQuery : poLinesQuery;
+  // PR lines are held back while they have no invoice-able remainder
+  // (ordered − cancelled − already on POs) — the same rule the line's
+  // item cell applies.
   const docLines: (EPurchasePrLine | EPurchasePoLine)[] =
-    sourceType === "pr" ? prLinesQuery.data ?? [] : poLinesQuery.data ?? [];
+    sourceType === "pr"
+      ? (prLinesQuery.data ?? []).filter((l) => prRemainingQty(l) > 0)
+      : (poLinesQuery.data ?? []);
   const docs = useMemo(
     () =>
       (sourceType === "pr"
@@ -172,18 +182,7 @@ export function SourceItemPicker({
         : posQuery.data?.data ?? []) as (EPurchasePr | EPurchasePo)[],
     [sourceType, prsQuery.data, posQuery.data]
   );
-  const docOptions = useMemo(
-    () =>
-      docs.map((d) => ({
-        value: String(d.id),
-        label: "refNum" in d ? d.refNum : d.poRefNum,
-        purpose: d.purpose,
-        // Secondary line under the ref in the dropdown: PRs show the
-        // requester, POs keep the purpose.
-        sub: "refNum" in d ? d.requester : d.purpose,
-      })),
-    [docs]
-  );
+  const docOptions = useMemo(() => buildSourceDocOptions(docs), [docs]);
   const items = useMemo(
     () =>
       ComboboxNS.createItems(docOptions, {
@@ -226,7 +225,8 @@ export function SourceItemPicker({
               // API requires it on every line.
               location: "",
               purpose: doc.purpose,
-              qty: line.qty != null ? String(line.qty) : "",
+              // Only the invoice-able remainder is left to order.
+              qty: qtyToText(prRemainingQty(line)),
               unitPrice: line.unitPrice != null ? String(line.unitPrice) : "",
               discount: "",
               sourceType: "pr",
@@ -423,7 +423,11 @@ export function SourceItemPicker({
                           </span>
                         </td>
                         <td className="px-2 py-1.5 text-right font-mono text-sm tabular-nums">
-                          {line.qty ?? "—"}
+                          {sourceType === "pr"
+                            ? qtyToText(
+                                prRemainingQty(line as EPurchasePrLine)
+                              )
+                            : (line.qty ?? "—")}
                         </td>
                         <td className="px-2 py-1.5 text-right font-mono text-sm tabular-nums">
                           {sourceType === "pr"

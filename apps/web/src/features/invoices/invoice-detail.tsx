@@ -267,7 +267,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                     {
                       key: "prRef",
                       label: tf("prRef"),
-                      width: "w-40",
+                      width: "w-56",
                       cell: (line: InvoiceLineResource) => (
                         <div className="flex h-8 min-w-0 items-center">
                           {line.prRef ? (
@@ -278,7 +278,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                               {line.prRef}
                             </span>
                           ) : (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               —
                             </span>
                           )}
@@ -288,7 +288,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                     {
                       key: "poRef",
                       label: tf("poRef"),
-                      width: "w-40",
+                      width: "w-56",
                       cell: (line: InvoiceLineResource) => (
                         <div className="flex h-8 min-w-0 items-center">
                           {line.poRef ? (
@@ -299,7 +299,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                               {line.poRef}
                             </span>
                           ) : (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               —
                             </span>
                           )}
@@ -309,7 +309,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                     {
                       key: "itemCode",
                       label: tf("itemCode"),
-                      width: "w-36",
+                      width: "w-48",
                       cell: (line: InvoiceLineResource) => (
                         <div className="flex h-8 min-w-0 items-center">
                           {line.itemCode ? (
@@ -320,7 +320,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                               {line.itemCode}
                             </span>
                           ) : (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               —
                             </span>
                           )}
@@ -343,7 +343,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 label: tf("campus"),
                 width: "w-28",
                 cell: (line) => (
-                  <span className="flex h-8 items-center text-sm">
+                  <span className="flex h-8 items-center text-xs">
                     {line.campus || "—"}
                   </span>
                 ),
@@ -353,7 +353,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 label: tf("division"),
                 width: "w-28",
                 cell: (line) => (
-                  <span className="flex h-8 items-center text-sm">
+                  <span className="flex h-8 items-center text-xs">
                     {line.division || "—"}
                   </span>
                 ),
@@ -363,7 +363,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 label: tf("department"),
                 width: "w-32",
                 cell: (line) => (
-                  <span className="flex h-8 items-center text-sm">
+                  <span className="flex h-8 items-center text-xs">
                     {line.department || "—"}
                   </span>
                 ),
@@ -374,7 +374,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-32",
                 cell: (line) => (
                   <span
-                    className="flex h-8 items-center truncate text-sm"
+                    className="flex h-8 items-center truncate text-xs"
                     title={line.location ?? undefined}
                   >
                     {line.location || "—"}
@@ -387,7 +387,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-56",
                 cell: (line) => (
                   <span
-                    className="flex min-h-8 items-center py-1 text-sm whitespace-pre-wrap break-words"
+                    className="flex min-h-8 items-center py-1 text-xs whitespace-pre-wrap break-words"
                     title={line.purpose ?? undefined}
                   >
                     {line.purpose || "—"}
@@ -399,7 +399,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 label: tf("uom"),
                 width: "w-24",
                 cell: (line) => (
-                  <span className="flex h-8 items-center text-sm">
+                  <span className="flex h-8 items-center text-xs">
                     {line.uom || "—"}
                   </span>
                 ),
@@ -410,7 +410,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-24",
                 align: "right",
                 cell: (line) => (
-                  <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                  <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                     {line.qty}
                   </span>
                 ),
@@ -421,7 +421,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-32",
                 align: "right",
                 cell: (line) => (
-                  <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                  <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                     {formatMoney(Number(line.unitPrice), invoice.currency)}
                   </span>
                 ),
@@ -432,7 +432,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-28",
                 align: "right",
                 cell: (line) => (
-                  <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                  <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                     {formatMoney(Number(line.discount ?? 0), invoice.currency)}
                   </span>
                 ),
@@ -443,7 +443,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 width: "w-28",
                 align: "right",
                 cell: (line) => (
-                  <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                  <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                     {formatMoney(Number(line.lineTotal ?? 0), invoice.currency)}
                   </span>
                 ),
@@ -458,7 +458,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                       width: "w-28",
                       align: "right" as const,
                       cell: (line: InvoiceLineResource) => (
-                        <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                        <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                           {formatMoney(Number(line.grandTotalUsd ?? 0), "USD")}
                         </span>
                       ),

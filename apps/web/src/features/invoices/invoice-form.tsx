@@ -56,6 +56,7 @@ import {
   SourceItemPicker,
   type PickedSourceLine,
 } from "./components/source-item-picker";
+import { SourceDocCell, SourceItemCell } from "./components/source-cells";
 import {
   SupplierPicker,
   type SupplierRow,
@@ -191,11 +192,11 @@ function LineCombobox({
         aria-label={ariaLabel}
         disabled={disabled}
         // cellInputClass lands on the InputGroup wrapper; the inner input
-        // keeps text-sm unless forced down. The chevron trigger stays
+        // keeps text-xs unless forced down. The chevron trigger stays
         // visible so users can tell these cells are pickers, not free text.
         className={cn(
           cellInputClass,
-          "[&_input]:text-sm [&_input]:placeholder:text-sm"
+          "[&_input]:text-xs [&_input]:placeholder:text-xs"
         )}
       />
       <ComboboxContent>
@@ -273,23 +274,6 @@ function isPristineLine(line: LineForm): boolean {
     !line.purpose.trim() &&
     !line.qty.trim() &&
     !line.unitPrice.trim()
-  );
-}
-
-function sourceCell(value: string | null) {
-  return (
-    <div className="flex h-8 min-w-0 items-center">
-      {value ? (
-        <span
-          className="block truncate font-mono text-[11px] text-muted-foreground"
-          title={value}
-        >
-          {value}
-        </span>
-      ) : (
-        <span className="text-sm text-muted-foreground">—</span>
-      )}
-    </div>
   );
 }
 
@@ -705,9 +689,9 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
           source_type: line.sourceType,
           source_header_id: line.sourceHeaderId,
           source_line_id: line.sourceLineId,
-          pr_ref: line.prRef,
-          po_ref: line.poRef,
-          item_code: line.itemCode,
+          pr_ref: line.prRef?.trim() || null,
+          po_ref: line.poRef?.trim() || null,
+          item_code: line.itemCode?.trim() || null,
         })),
       };
 
@@ -1129,27 +1113,46 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
           <CardContent className="min-w-0">
             <LineItemsTable
               columns={[
-                // Pro branch: PR ref / PO ref / item code for lines linked
-                // to ePurchase documents — blank on manual lines.
+                // Pro branch: PR ref / PO ref / item code cascade — pick a
+                // document in the ref cell, then its item in the item cell;
+                // the picker dialog stays as the bulk-add path. All three
+                // also accept typed text (descriptive refs / item code).
                 ...(sourcedLines
                   ? [
                       {
                         key: "prRef",
                         label: t("prRef"),
-                        width: "w-40",
-                        cell: (line: LineForm) => sourceCell(line.prRef),
+                        width: "w-56",
+                        cell: (line: LineForm, index: number) => (
+                          <SourceDocCell
+                            kind="pr"
+                            line={line}
+                            onPatch={(changes) => patchLine(index, changes)}
+                          />
+                        ),
                       },
                       {
                         key: "poRef",
                         label: t("poRef"),
-                        width: "w-40",
-                        cell: (line: LineForm) => sourceCell(line.poRef),
+                        width: "w-56",
+                        cell: (line: LineForm, index: number) => (
+                          <SourceDocCell
+                            kind="po"
+                            line={line}
+                            onPatch={(changes) => patchLine(index, changes)}
+                          />
+                        ),
                       },
                       {
                         key: "itemCode",
                         label: t("itemCode"),
-                        width: "w-36",
-                        cell: (line: LineForm) => sourceCell(line.itemCode),
+                        width: "w-48",
+                        cell: (line: LineForm, index: number) => (
+                          <SourceItemCell
+                            line={line}
+                            onPatch={(changes) => patchLine(index, changes)}
+                          />
+                        ),
                       },
                     ]
                   : []),
@@ -1166,7 +1169,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       placeholder={t("descriptionPlaceholder")}
                       aria-label={t("description")}
                       rows={1}
-                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm"
+                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                     />
                   ),
                 },
@@ -1263,7 +1266,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       placeholder={t("purposePlaceholder")}
                       aria-label={t("purpose")}
                       rows={1}
-                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm"
+                      className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                     />
                   ),
                 },
@@ -1348,7 +1351,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <div className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <div className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(lineTotalOf(line), form.currency)}
                     </div>
                   ),
@@ -1363,7 +1366,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                         width: "w-28",
                         align: "right" as const,
                         cell: (line: LineForm) => (
-                        <div className="flex h-8 items-center justify-end text-sm tabular-nums">
+                        <div className="flex h-8 items-center justify-end text-xs tabular-nums">
                           {formatMoney(
                             toUsdDraft(
                               lineTotalOf(line),

@@ -10,7 +10,7 @@ export const headCell =
   "border border-border bg-muted/60 px-2 py-1.5 text-left text-sm font-medium";
 export const bodyCell = "border border-border p-1 align-top text-sm";
 export const cellInputClass =
-  "h-8 rounded-none border-border/60 bg-background px-1.5 text-sm shadow-none placeholder:text-sm md:text-sm";
+  "h-8 rounded-none border-border/60 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs";
 export const cellInputRightClass = `${cellInputClass} text-right`;
 /** Boxed input for the totals footer — it is not a grid cell. */
 export const summaryInputClass =
@@ -223,9 +223,14 @@ export function LineItemsTable<T>({
 
   return (
     <div className="w-full">
-      <div className="w-full overflow-x-auto border border-border">
+      {/* Fixed-height frame: the body scrolls here while the header
+          sticks. Separate one-sided borders because collapsed borders
+          detach from a sticky th while scrolling — each grid line is
+          drawn exactly once (th keeps top/right/bottom, td keeps
+          right/bottom, first-child cells add the left). */}
+      <div className="max-h-72 w-full overflow-auto border border-border print:max-h-none print:overflow-visible">
         <table
-          className="w-full border-collapse text-sm table-fixed"
+          className="w-full border-separate border-spacing-0 text-sm table-fixed [&_tbody_tr]:border-b-0 [&_td]:border-t-0 [&_td]:border-l-0 [&_th]:border-l-0 [&_th:first-child]:border-l [&_td:first-child]:border-l"
           style={{ width: "100%", minWidth: minWidth ?? tableWidth }}
         >
           <colgroup>
@@ -235,7 +240,7 @@ export function LineItemsTable<T>({
             ))}
             {hasActions ? <col className="w-10" /> : null}
           </colgroup>
-          <thead>
+          <thead className="sticky top-0 z-10 bg-card">
             <tr>
               {showIndex ? <th className={headCell} /> : null}
               {columns.map((column) => (
@@ -257,17 +262,17 @@ export function LineItemsTable<T>({
             {rows.map((row, index) => (
               <tr key={rowKey(row, index)} className="border-b border-border hover:bg-muted/30">
                 {showIndex ? (
-                  <td className="border border-border p-1 align-middle text-center text-sm text-muted-foreground">
+                  <td className="border border-border p-1 align-middle text-center text-xs text-muted-foreground">
                     {index + 1}
                   </td>
                 ) : null}
                 {columns.map((column) => (
-                  <td key={column.key} className={bodyCell}>
+                  <td key={column.key} className={cn(bodyCell, "text-xs")}>
                     {column.cell(row, index)}
                   </td>
                 ))}
                 {hasActions ? (
-                  <td className="border border-border p-1 align-middle text-center text-sm">
+                  <td className="border border-border p-1 align-middle text-center text-xs">
                     <div className="flex h-8 items-center justify-center">
                       {actions?.(row, index)}
                       {onRemove ? (
@@ -292,9 +297,8 @@ export function LineItemsTable<T>({
         </table>
       </div>
       {/* Totals sit below the (scrollable) table so they stay visible even
-          when the grid overflows horizontally: stacked label/value rows,
-          right-aligned, with one hairline rule above the first grand-total
-          row. */}
+          when the grid overflows: stacked label/value rows, right-aligned,
+          with one hairline rule above the first grand-total row. */}
       {summary && summary.length > 0 ? (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border border-t-0 border-border bg-muted/20 p-2">
           {footerLeading ?? null}

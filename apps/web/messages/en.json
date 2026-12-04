@@ -1004,6 +1004,8 @@
       "sourceLoading": "Loading...",
       "sourceLoadFailed": "We couldn't load the document items.",
       "sourceNoLines": "This document has no items.",
+      "sourceItemPlaceholder": "Search item code...",
+      "sourceItemEmpty": "No items found",
       "addSelected": "Add selected ({count})",
       "created": "Invoice created.",
       "updated": "Invoice updated.",

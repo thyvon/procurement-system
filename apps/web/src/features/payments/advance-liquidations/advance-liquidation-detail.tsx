@@ -350,7 +350,7 @@ export function AdvanceLiquidationDetail({
                   label: tf("description"),
                   cell: (line) => (
                     <span
-                      className="flex min-h-8 items-center py-1 text-sm whitespace-pre-wrap break-words"
+                      className="flex min-h-8 items-center py-1 text-xs whitespace-pre-wrap break-words"
                       title={line.description}
                     >
                       {line.description}
@@ -362,7 +362,7 @@ export function AdvanceLiquidationDetail({
                   label: tf("currency"),
                   width: "w-24",
                   cell: (line) => (
-                    <span className="flex h-8 items-center text-sm">
+                    <span className="flex h-8 items-center text-xs">
                       {line.currency || "USD"}
                     </span>
                   ),
@@ -373,7 +373,7 @@ export function AdvanceLiquidationDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(
                         Number(line.amount),
                         line.currency || "USD"
@@ -387,7 +387,7 @@ export function AdvanceLiquidationDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.amountUsd), "USD")}
                     </span>
                   ),

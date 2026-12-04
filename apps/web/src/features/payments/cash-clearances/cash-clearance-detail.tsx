@@ -327,7 +327,7 @@ export function CashClearanceDetail({
                   width: "w-24",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm whitespace-nowrap">
+                    <span className="flex h-8 items-center justify-center text-xs whitespace-nowrap">
                       {formatDate(line.invoiceDate)}
                     </span>
                   ),
@@ -338,7 +338,7 @@ export function CashClearanceDetail({
                   width: "w-45",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm whitespace-nowrap" title={line.prRef ?? undefined}>
+                    <span className="flex h-8 items-center justify-center text-xs whitespace-nowrap" title={line.prRef ?? undefined}>
                       {line.prRef || "—"}
                     </span>
                   ),
@@ -349,7 +349,7 @@ export function CashClearanceDetail({
                   width: "w-45",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm whitespace-nowrap">
+                    <span className="flex h-8 items-center justify-center text-xs whitespace-nowrap">
                       {line.purchaser || "—"}
                     </span>
                   ),
@@ -361,7 +361,7 @@ export function CashClearanceDetail({
                   minWidth: 320,
                   cell: (line) => (
                     <span
-                      className="flex min-h-8 items-center py-1 text-sm whitespace-pre-wrap break-words"
+                      className="flex min-h-8 items-center py-1 text-xs whitespace-pre-wrap break-words"
                       title={line.description}
                     >
                       {line.description}
@@ -375,7 +375,7 @@ export function CashClearanceDetail({
                   align: "center",
                   cell: (line) => (
                     <span
-                      className="flex min-h-8 items-center py-1 text-sm whitespace-pre-wrap break-words"
+                      className="flex min-h-8 items-center py-1 text-xs whitespace-pre-wrap break-words"
                       title={line.vendor}
                     >
                       {line.vendor}
@@ -388,7 +388,7 @@ export function CashClearanceDetail({
                   width: "w-20",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm">
+                    <span className="flex h-8 items-center justify-center text-xs">
                       {line.campus || "—"}
                     </span>
                   ),
@@ -399,7 +399,7 @@ export function CashClearanceDetail({
                   width: "w-20",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm">
+                    <span className="flex h-8 items-center justify-center text-xs">
                       {line.division || "—"}
                     </span>
                   ),
@@ -410,7 +410,7 @@ export function CashClearanceDetail({
                   width: "w-25",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm">
+                    <span className="flex h-8 items-center justify-center text-xs">
                       {line.department || "—"}
                     </span>
                   ),
@@ -421,7 +421,7 @@ export function CashClearanceDetail({
                   width: "w-20",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-center text-xs tabular-nums">
                       {line.qty}
                     </span>
                   ),
@@ -432,7 +432,7 @@ export function CashClearanceDetail({
                   width: "w-24",
                   align: "center",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-center text-sm">
+                    <span className="flex h-8 items-center justify-center text-xs">
                       {line.uom || "—"}
                     </span>
                   ),
@@ -443,7 +443,7 @@ export function CashClearanceDetail({
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.unitPriceUsd), "USD")}
                     </span>
                   ),
@@ -454,7 +454,7 @@ export function CashClearanceDetail({
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.discountUsd), "USD")}
                     </span>
                   ),
@@ -465,7 +465,7 @@ export function CashClearanceDetail({
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.vatUsd), "USD")}
                     </span>
                   ),
@@ -476,7 +476,7 @@ export function CashClearanceDetail({
                   width: "w-28",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.amountUsd), "USD")}
                     </span>
                   ),

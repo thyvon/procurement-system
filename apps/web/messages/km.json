@@ -1003,6 +1003,8 @@
       "sourceLoading": "កំពុងផ្ទុក...",
       "sourceLoadFailed": "មិនអាចផ្ទុកវត្ថុរបស់ឯកសារបានទេ។",
       "sourceNoLines": "ឯកសារនេះគ្មានវត្ថុទេ។",
+      "sourceItemPlaceholder": "ស្វែងរកកូដទំនិញ...",
+      "sourceItemEmpty": "រកមិនឃើញវត្ថុ",
       "addSelected": "បន្ថែមដែលបានជ្រើស ({count})",
       "created": "បានបង្កើតវិក្កយបត្រ។",
       "updated": "បានកែវិក្កយបត្រ។",

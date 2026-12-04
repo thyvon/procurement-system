@@ -351,7 +351,7 @@ export function AdvanceRequestDetail({
                   label: tf("currency"),
                   width: "w-24",
                   cell: (line) => (
-                    <span className="flex h-8 items-center text-sm">
+                    <span className="flex h-8 items-center text-xs">
                       {line.currency}
                     </span>
                   ),
@@ -362,7 +362,7 @@ export function AdvanceRequestDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.amount ?? 0), line.currency)}
                     </span>
                   ),
@@ -373,7 +373,7 @@ export function AdvanceRequestDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(Number(line.amountUsd ?? 0), "USD")}
                     </span>
                   ),

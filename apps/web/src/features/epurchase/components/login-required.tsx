@@ -23,12 +23,16 @@ export function requiresEPurchaseLogin(error: unknown): boolean {
   )
 }
 
-export function EPurchaseLoginRequired() {
-  const t = useTranslations("epurchase")
+/**
+ * Signs out of the app entirely and returns to the login screen's company
+ * tab — the recovery path when an E-Purchase session is missing. Shared by
+ * the full-page card and the invoice line source cells.
+ */
+export function useSwitchEPurchaseAccount() {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  const switchAccountMutation = useMutation({
+  return useMutation({
     mutationFn: () => authLogout({ headers: authHeaders() }),
     onSettled: () => {
       skipWelcomeLoader()
@@ -37,6 +41,11 @@ export function EPurchaseLoginRequired() {
       router.push("/login?tab=company")
     },
   })
+}
+
+export function EPurchaseLoginRequired() {
+  const t = useTranslations("epurchase")
+  const switchAccount = useSwitchEPurchaseAccount()
 
   return (
     <div className="mt-1 flex min-h-[50vh] flex-col items-center justify-center px-4 text-center">
@@ -50,8 +59,8 @@ export function EPurchaseLoginRequired() {
       <Button
         variant="outline"
         className="mt-5"
-        onClick={() => switchAccountMutation.mutate()}
-        disabled={switchAccountMutation.isPending}
+        onClick={() => switchAccount.mutate()}
+        disabled={switchAccount.isPending}
       >
         {t("loginRequired.switchAccount")}
       </Button>
