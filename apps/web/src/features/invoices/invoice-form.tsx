@@ -1134,7 +1134,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       {
                         key: "poRef",
                         label: t("poRef"),
-                        width: "w-56",
+                        width: "w-48",
                         cell: (line: LineForm, index: number) => (
                           <SourceDocCell
                             kind="po"
@@ -1146,7 +1146,7 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
                       {
                         key: "itemCode",
                         label: t("itemCode"),
-                        width: "w-48",
+                        width: "w-40",
                         cell: (line: LineForm, index: number) => (
                           <SourceItemCell
                             line={line}

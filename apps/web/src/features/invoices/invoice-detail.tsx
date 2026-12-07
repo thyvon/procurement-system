@@ -288,7 +288,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                     {
                       key: "poRef",
                       label: tf("poRef"),
-                      width: "w-56",
+                      width: "w-48",
                       cell: (line: InvoiceLineResource) => (
                         <div className="flex h-8 min-w-0 items-center">
                           {line.poRef ? (
@@ -309,7 +309,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                     {
                       key: "itemCode",
                       label: tf("itemCode"),
-                      width: "w-48",
+                      width: "w-40",
                       cell: (line: InvoiceLineResource) => (
                         <div className="flex h-8 min-w-0 items-center">
                           {line.itemCode ? (

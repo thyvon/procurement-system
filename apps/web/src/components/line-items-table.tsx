@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/required-mark";
@@ -124,6 +124,19 @@ export function LineItemsTable<T>({
 }: LineItemsTableProps<T>) {
   const hasActions = Boolean(actions) || Boolean(onRemove);
   const canRemove = !disabled && rows.length > minRows;
+  const frameRef = useRef<HTMLDivElement>(null);
+  const prevRowCount = useRef(rows.length);
+
+  // Adding a line scrolls the frame so the new (last) row is visible —
+  // without this the row lands below the fold once the grid overflows.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (el && rows.length > prevRowCount.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+    prevRowCount.current = rows.length;
+  }, [rows.length]);
+
   const fixedWidth = columns.reduce(
     (sum, column) => sum + (column.width ? (WIDTH_PX[column.width] ?? 0) : 0),
     0
@@ -228,7 +241,10 @@ export function LineItemsTable<T>({
           detach from a sticky th while scrolling — each grid line is
           drawn exactly once (th keeps top/right/bottom, td keeps
           right/bottom, first-child cells add the left). */}
-      <div className="max-h-72 w-full overflow-auto border border-border print:max-h-none print:overflow-visible">
+      <div
+        ref={frameRef}
+        className="max-h-96 w-full overflow-auto border border-border print:max-h-none print:overflow-visible"
+      >
         <table
           className="w-full border-separate border-spacing-0 text-sm table-fixed [&_tbody_tr]:border-b-0 [&_td]:border-t-0 [&_td]:border-l-0 [&_th]:border-l-0 [&_th:first-child]:border-l [&_td:first-child]:border-l"
           style={{ width: "100%", minWidth: minWidth ?? tableWidth }}
