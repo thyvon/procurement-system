@@ -387,11 +387,11 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     queryFn: async (): Promise<(EPurchasePrLine | EPurchasePoLine)[]> => {
       if (kind === "pr") {
         return unwrap<EPurchasePrLine[]>(
-          await epurchasePrsShow(String(headerId!), withAuth())
+          await epurchasePrsShow(String(headerId!), undefined, withAuth())
         );
       }
       return unwrap<EPurchasePoLine[]>(
-        await epurchasePosShow(String(headerId!), withAuth())
+        await epurchasePosShow(String(headerId!), undefined, withAuth())
       );
     },
     enabled: linked,

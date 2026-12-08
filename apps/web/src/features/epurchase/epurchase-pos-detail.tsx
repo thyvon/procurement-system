@@ -1,17 +1,33 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
-import { ArrowLeft } from "lucide-react"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { ArrowLeft, Pencil } from "lucide-react"
+import { unwrapWithMeta, withAuth } from "@/lib/api-client"
+import { formatDateTime } from "@/lib/utils"
 import { epurchasePosShow } from "@/lib/api/epurchase-po/epurchase-po"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import {
   EPurchaseLoginRequired,
   requiresEPurchaseLogin,
 } from "@/features/epurchase/components/login-required"
+import { PeriodDialog } from "@/features/epurchase/components/period-dialog"
+import { formatPeriod, type EPurchasePeriod } from "@/features/epurchase/period"
+
+function MetaRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2">
+      <Label className="w-36 shrink-0 text-left text-muted-foreground after:ml-1 after:content-[':']">
+        {label}
+      </Label>
+      <span className="min-w-0 break-words text-sm">{value}</span>
+    </div>
+  )
+}
 
 export type EPurchasePoLine = {
   id: number
@@ -37,6 +53,27 @@ export type EPurchasePoLine = {
   currency: string
   status: string | null
   forceClose: number
+  period: EPurchasePeriod | null
+}
+
+type EPurchasePoHeader = {
+  id: number
+  no: number
+  poRefNum: string
+  vendorName: string
+  purpose: string
+  amount: number | null
+  currency: string
+  prepareByName: string
+  createdAt: string
+  status: string | null
+  purchaseStatus: string | null
+  period: EPurchasePeriod | null
+}
+
+type EPurchasePoDetail = {
+  data: EPurchasePoLine[]
+  meta?: { period?: EPurchasePeriod | null; document?: EPurchasePoHeader | null }
 }
 
 export function EPurchasePoDetail({
@@ -48,12 +85,25 @@ export function EPurchasePoDetail({
 }) {
   const router = useRouter()
   const t = useTranslations("epurchasePos")
+  const tc = useTranslations("epurchasePos.columns")
   const td = useTranslations("epurchasePos.detail")
+  const tp = useTranslations("epurchase.period")
+  const [periodOpen, setPeriodOpen] = useState(false)
+  const [lineTarget, setLineTarget] = useState<EPurchasePoLine | null>(null)
 
   const query = useQuery({
-    queryKey: ["epurchasePos", "detail", poId],
-    queryFn: async () =>
-      unwrap<EPurchasePoLine[]>(await epurchasePosShow(poId, withAuth())),
+    queryKey: ["epurchasePos", "detail", poId, refNum ?? ""],
+    queryFn: async (): Promise<EPurchasePoDetail> =>
+      unwrapWithMeta<
+        EPurchasePoLine[],
+        NonNullable<EPurchasePoDetail["meta"]>
+      >(
+        await epurchasePosShow(
+          poId,
+          refNum !== null ? { ref: refNum } : undefined,
+          withAuth(),
+        ),
+      ),
     retry: false,
   })
 
@@ -81,7 +131,9 @@ export function EPurchasePoDetail({
     )
   }
 
-  const lines = query.data ?? []
+  const lines = query.data?.data ?? []
+  const docPeriod = query.data?.meta?.period ?? null
+  const docHeader = query.data?.meta?.document ?? null
 
   const money = (value: number | null, currency: string) =>
     value !== null
@@ -122,6 +174,68 @@ export function EPurchasePoDetail({
           </div>
         </div>
       </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle>{td("header")}</CardTitle>
+          <Button variant="outline" size="sm" onClick={() => setPeriodOpen(true)}>
+            <Pencil className="mr-2 size-4" />
+            {tp("edit")}
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {docHeader !== null && (
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+              <div className="space-y-3">
+                <MetaRow
+                  label={tc("poRefNum")}
+                  value={
+                    <span className="font-mono">
+                      {docHeader.poRefNum || "—"}
+                    </span>
+                  }
+                />
+                <MetaRow
+                  label={tc("vendorName")}
+                  value={docHeader.vendorName || "—"}
+                />
+                <MetaRow
+                  label={tc("purpose")}
+                  value={docHeader.purpose || "—"}
+                />
+                <MetaRow
+                  label={tc("amount")}
+                  value={money(docHeader.amount, docHeader.currency)}
+                />
+              </div>
+              <div className="space-y-3">
+                <MetaRow
+                  label={tc("prepareByName")}
+                  value={docHeader.prepareByName || "—"}
+                />
+                <MetaRow
+                  label={tc("createdAt")}
+                  value={formatDateTime(docHeader.createdAt)}
+                />
+                <MetaRow
+                  label={tc("status")}
+                  value={docHeader.status || "—"}
+                />
+                <MetaRow
+                  label={tc("purchaseStatus")}
+                  value={docHeader.purchaseStatus || "—"}
+                />
+              </div>
+            </div>
+          )}
+          <MetaRow
+            label={tp("title")}
+            value={
+              <span className="font-mono text-sm">{formatPeriod(docPeriod)}</span>
+            }
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -188,6 +302,9 @@ export function EPurchasePoDetail({
                   </th>
                   <th className="min-w-[90px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
                     {td("columns.currency")}
+                  </th>
+                  <th className="min-w-[180px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
+                    {td("columns.period")}
                   </th>
                 </tr>
               </thead>
@@ -263,6 +380,22 @@ export function EPurchasePoDetail({
                     <td className="whitespace-nowrap px-3 py-2">
                       {line.currency || "—"}
                     </td>
+                    <td className="whitespace-nowrap px-3 py-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs">
+                          {formatPeriod(line.period)}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          aria-label={tp("editLine")}
+                          onClick={() => setLineTarget(line)}
+                        >
+                          <Pencil className="size-3.5" />
+                        </Button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -270,6 +403,33 @@ export function EPurchasePoDetail({
           </div>
         </CardContent>
       </Card>
+
+      {periodOpen && (
+        <PeriodDialog
+          open
+          onOpenChange={setPeriodOpen}
+          docType="po"
+          docId={Number(poId)}
+          docRef={docHeader?.poRefNum}
+          requester={docHeader?.prepareByName}
+          value={docPeriod}
+        />
+      )}
+      {lineTarget !== null && (
+        <PeriodDialog
+          key={lineTarget.id}
+          open
+          onOpenChange={(next) => {
+            if (!next) setLineTarget(null)
+          }}
+          docType="po"
+          docId={Number(poId)}
+          lineId={lineTarget.id}
+          docRef={docHeader?.poRefNum}
+          requester={docHeader?.prepareByName}
+          value={lineTarget.period}
+        />
+      )}
     </div>
   )
 }

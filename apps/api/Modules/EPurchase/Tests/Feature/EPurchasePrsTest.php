@@ -131,10 +131,10 @@ function epurchasePrDetailPayload(array $overrides = []): array
     ], $overrides);
 }
 
-function getEpurchasePrDetail(string $prId = '24760'): TestResponse
+function getEpurchasePrDetail(string $prId = '24760', array $query = []): TestResponse
 {
     return test()->actingAs(test()->user, 'sanctum')
-        ->getJson('/api/v1/epurchase/prs/'.$prId);
+        ->getJson('/api/v1/epurchase/prs/'.$prId.(empty($query) ? '' : '?'.http_build_query($query)));
 }
 
 it('requires authentication', function () {
@@ -343,4 +343,68 @@ it('returns 502 when the upstream detail payload is not a list of lines', functi
     getEpurchasePrDetail('24760')
         ->assertStatus(502)
         ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns the document header alongside the lines when a ref is passed', function () {
+    seedEpurchasePrsSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePrDetailPayload()),
+        '*getRequestList*' => Http::response(epurchasePrsPayload()),
+    ]);
+
+    getEpurchasePrDetail('24768', ['ref' => 'PR-CCV-20260915-001'])
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 56789)
+        ->assertJsonPath('meta.document.id', 24768)
+        ->assertJsonPath('meta.document.refNum', 'PR-CCV-20260915-001')
+        ->assertJsonPath('meta.document.purpose', 'Office stationery restock')
+        ->assertJsonPath('meta.document.amount', 11)
+        ->assertJsonPath('meta.document.requester', 'Channarak Leng')
+        ->assertJsonPath('meta.document.status', 'Checked')
+        ->assertJsonPath('meta.document.purchaseStatus', null)
+        ->assertJsonPath('meta.document.period', null);
+
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), '/api/pr/getRequestList')
+            && $request['search[value]'] === 'PR-CCV-20260915-001';
+    });
+});
+
+it('returns a null document and skips the list lookup when the detail has no ref', function () {
+    seedEpurchasePrsSession($this->user);
+    Http::fake(['*viewDetail*' => Http::response(epurchasePrDetailPayload())]);
+
+    getEpurchasePrDetail('24760')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 56789)
+        ->assertJsonPath('meta.period', null)
+        ->assertJsonPath('meta.document', null);
+
+    Http::assertSentCount(1);
+});
+
+it('returns a null document when the list page has no row for the document', function () {
+    seedEpurchasePrsSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePrDetailPayload()),
+        '*getRequestList*' => Http::response(epurchasePrsPayload()),
+    ]);
+
+    getEpurchasePrDetail('24760', ['ref' => 'PR-CCV-20260915-001'])
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 56789)
+        ->assertJsonPath('meta.document', null);
+});
+
+it('returns the lines with a null document when the header lookup is unreachable', function () {
+    seedEpurchasePrsSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePrDetailPayload()),
+        '*getRequestList*' => Http::failedConnection(),
+    ]);
+
+    getEpurchasePrDetail('24760', ['ref' => 'PR-CCV-20260915-001'])
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 56789)
+        ->assertJsonPath('meta.document', null);
 });

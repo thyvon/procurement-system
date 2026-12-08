@@ -30,7 +30,8 @@ export interface InvoiceResource {
   /** @nullable */
   paymentTerm: string | null;
   paymentType: string;
-  depositType: string;
+  /** @nullable */
+  depositType: string | null;
   /** @nullable */
   depositValue: number | null;
   /** @nullable */

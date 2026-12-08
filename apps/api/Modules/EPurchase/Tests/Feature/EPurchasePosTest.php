@@ -155,10 +155,10 @@ function epurchasePoDetailPayload(array $overrides = []): array
     ], $overrides);
 }
 
-function getEpurchasePoDetail(string $poId = '1277'): TestResponse
+function getEpurchasePoDetail(string $poId = '1277', array $query = []): TestResponse
 {
     return test()->actingAs(test()->user, 'sanctum')
-        ->getJson('/api/v1/epurchase/pos/'.$poId);
+        ->getJson('/api/v1/epurchase/pos/'.$poId.(empty($query) ? '' : '?'.http_build_query($query)));
 }
 
 it('requires authentication', function () {
@@ -376,4 +376,56 @@ it('returns 502 when the upstream po detail payload is not a list of lines', fun
     getEpurchasePoDetail('1277')
         ->assertStatus(502)
         ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns the document header alongside the lines when a ref is passed', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::response(epurchasePosPayload()),
+    ]);
+
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 14628)
+        ->assertJsonPath('meta.document.id', 1283)
+        ->assertJsonPath('meta.document.poRefNum', 'PO-202608-00124')
+        ->assertJsonPath('meta.document.vendorName', 'MANA CONSTRUCTION MATERIAL SALES')
+        ->assertJsonPath('meta.document.purpose', 'Site materials restock')
+        ->assertJsonPath('meta.document.amount', 15.4)
+        ->assertJsonPath('meta.document.currency', 'USD')
+        ->assertJsonPath('meta.document.prepareByName', 'Chanrotha Kiv')
+        ->assertJsonPath('meta.document.status', 'Acknowledge')
+        ->assertJsonPath('meta.document.purchaseStatus', 'Pending')
+        ->assertJsonPath('meta.document.period', null);
+
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), '/api/po/getPOList')
+            && $request['search[value]'] === 'PO-202608-00124';
+    });
+});
+
+it('returns a null document and skips the list lookup when the detail has no ref', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake(['*viewDetail*' => Http::response(epurchasePoDetailPayload())]);
+
+    getEpurchasePoDetail('1277')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 14628)
+        ->assertJsonPath('meta.document', null);
+
+    Http::assertSentCount(1);
+});
+
+it('returns the lines with a null document when the header lookup is unreachable', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::failedConnection(),
+    ]);
+
+    getEpurchasePoDetail('1277', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('data.0.id', 14628)
+        ->assertJsonPath('meta.document', null);
 });

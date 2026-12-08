@@ -152,16 +152,28 @@ export function SourceItemPicker({
   // Shares the detail pages' key and shape, so an already-opened document
   // loads from cache.
   const prLinesQuery = useQuery({
-    queryKey: ["epurchasePrs", "detail", String(doc?.id ?? "")],
+    queryKey: ["epurchasePrs", "detail", String(doc?.id ?? ""), doc?.ref ?? ""],
     queryFn: async (): Promise<EPurchasePrLine[]> =>
-      unwrap<EPurchasePrLine[]>(await epurchasePrsShow(String(doc!.id), withAuth())),
+      unwrap<EPurchasePrLine[]>(
+        await epurchasePrsShow(
+          String(doc!.id),
+          doc?.ref ? { ref: doc.ref } : undefined,
+          withAuth()
+        )
+      ),
     enabled: open && sourceType === "pr" && doc != null,
     retry: false,
   });
   const poLinesQuery = useQuery({
-    queryKey: ["epurchasePos", "detail", String(doc?.id ?? "")],
+    queryKey: ["epurchasePos", "detail", String(doc?.id ?? ""), doc?.ref ?? ""],
     queryFn: async (): Promise<EPurchasePoLine[]> =>
-      unwrap<EPurchasePoLine[]>(await epurchasePosShow(String(doc!.id), withAuth())),
+      unwrap<EPurchasePoLine[]>(
+        await epurchasePosShow(
+          String(doc!.id),
+          doc?.ref ? { ref: doc.ref } : undefined,
+          withAuth()
+        )
+      ),
     enabled: open && sourceType === "po" && doc != null,
     retry: false,
   });

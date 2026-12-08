@@ -61,6 +61,7 @@ class EPurchasePoLineResource extends JsonResource
                 ? (string) $this->resource['status']
                 : null,
             'forceClose' => (int) ($this->resource['force_close'] ?? 0),
+            'period' => $this->resource['period'] ?? null,
         ];
     }
 }

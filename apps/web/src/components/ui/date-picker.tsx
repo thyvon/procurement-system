@@ -27,6 +27,9 @@ export function DatePicker({
   className,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
+  // Dropdown captions cap navigation at `endMonth`; allow near-future dates
+  // (the library default would stop at the current year).
+  const now = new Date();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -55,6 +58,8 @@ export function DatePicker({
             setOpen(false);
           }}
           disabled={disabled}
+          captionLayout="dropdown"
+          endMonth={new Date(now.getFullYear() + 5, 11, 31)}
         />
       </PopoverContent>
     </Popover>

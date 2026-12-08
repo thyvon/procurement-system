@@ -29,6 +29,7 @@ import type {
   EpurchasePosIndexParams,
   EpurchasePosShow200,
   EpurchasePosShow502,
+  EpurchasePosShowParams,
   ValidationExceptionResponse
 } from '../model';
 
@@ -96,7 +97,8 @@ export const getEpurchasePosIndexUrl = (params?: EpurchasePosIndexParams,) => {
 }
 
 /**
- * @summary Read-only proxy of the upstream purchase order list (server-side paging/search)
+ * @summary Read-only proxy of the upstream purchase order list (server-side
+paging/search), with document-level periods overlaid on each row
  */
 export const epurchasePosIndex = async (params?: EpurchasePosIndexParams, options?: RequestInit): Promise<epurchasePosIndexResponse> => {
 
@@ -174,7 +176,8 @@ export function useEpurchasePosIndex<TData = Awaited<ReturnType<typeof epurchase
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Read-only proxy of the upstream purchase order list (server-side paging/search)
+ * @summary Read-only proxy of the upstream purchase order list (server-side
+paging/search), with document-level periods overlaid on each row
  */
 
 export function useEpurchasePosIndex<TData = Awaited<ReturnType<typeof epurchasePosIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosIndex502>(
@@ -229,7 +232,8 @@ export function useEpurchasePosIndexSuspense<TData = Awaited<ReturnType<typeof e
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Read-only proxy of the upstream purchase order list (server-side paging/search)
+ * @summary Read-only proxy of the upstream purchase order list (server-side
+paging/search), with document-level periods overlaid on each row
  */
 
 export function useEpurchasePosIndexSuspense<TData = Awaited<ReturnType<typeof epurchasePosIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosIndex502>(
@@ -259,6 +263,11 @@ export type epurchasePosShowResponse401 = {
   status: 401
 }
 
+export type epurchasePosShowResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type epurchasePosShowResponse502 = {
   data: EpurchasePosShow502
   status: 502
@@ -267,28 +276,41 @@ export type epurchasePosShowResponse502 = {
 export type epurchasePosShowResponseSuccess = (epurchasePosShowResponse200) & {
   headers: Headers;
 };
-export type epurchasePosShowResponseError = (epurchasePosShowResponse401 | epurchasePosShowResponse502) & {
+export type epurchasePosShowResponseError = (epurchasePosShowResponse401 | epurchasePosShowResponse422 | epurchasePosShowResponse502) & {
   headers: Headers;
 };
 
 export type epurchasePosShowResponse = (epurchasePosShowResponseSuccess | epurchasePosShowResponseError)
 
-export const getEpurchasePosShowUrl = (poId: string,) => {
+export const getEpurchasePosShowUrl = (poId: string,
+    params?: EpurchasePosShowParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}`
 }
 
 /**
- * @summary Read-only proxy of one upstream purchase order's line items.
+ * @summary Read-only proxy of one upstream purchase order's line items, with the
+local period ledger overlaid (line periods on `data.*`, the document
+period in `meta.period`). When the client passes the `ref` it linked
+the detail with, `meta.document` carries the upstream header row;
+otherwise — or when the list lookup fails — it is null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
-export const epurchasePosShow = async (poId: string, options?: RequestInit): Promise<epurchasePosShowResponse> => {
+export const epurchasePosShow = async (poId: string,
+    params?: EpurchasePosShowParams, options?: RequestInit): Promise<epurchasePosShowResponse> => {
 
-  const res = await fetch(getEpurchasePosShowUrl(poId),
+  const res = await fetch(getEpurchasePosShowUrl(poId,params),
   {
     ...options,
     method: 'GET'
@@ -308,23 +330,25 @@ export const epurchasePosShow = async (poId: string, options?: RequestInit): Pro
 
 
 
-export const getEpurchasePosShowQueryKey = (poId: string,) => {
+export const getEpurchasePosShowQueryKey = (poId: string,
+    params?: EpurchasePosShowParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getEpurchasePosShowQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(poId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export const getEpurchasePosShowQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosShowQueryKey(poId);
+  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosShowQueryKey(poId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosShow>>> = ({ signal }) => epurchasePosShow(poId, { signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosShow>>> = ({ signal }) => epurchasePosShow(poId,params, { signal, ...fetchOptions });
 
 
 
@@ -334,11 +358,12 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type EpurchasePosShowQueryResult = NonNullable<Awaited<ReturnType<typeof epurchasePosShow>>>
-export type EpurchasePosShowQueryError = AuthenticationExceptionResponse | EpurchasePosShow502
+export type EpurchasePosShowQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502
 
 
-export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>> & Pick<
+export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params: undefined |  EpurchasePosShowParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof epurchasePosShow>>,
           TError,
@@ -347,8 +372,9 @@ export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchaseP
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>> & Pick<
+export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof epurchasePosShow>>,
           TError,
@@ -357,22 +383,28 @@ export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchaseP
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Read-only proxy of one upstream purchase order's line items.
+ * @summary Read-only proxy of one upstream purchase order's line items, with the
+local period ledger overlaid (line periods on `data.*`, the document
+period in `meta.period`). When the client passes the `ref` it linked
+the detail with, `meta.document` carries the upstream header row;
+otherwise — or when the list lookup fails — it is null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
 
-export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEpurchasePosShowQueryOptions(poId,options)
+  const queryOptions = getEpurchasePosShowQueryOptions(poId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -384,16 +416,17 @@ export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchaseP
 
 
 
-export const getEpurchasePosShowSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(poId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export const getEpurchasePosShowSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosShowQueryKey(poId);
+  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosShowQueryKey(poId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosShow>>> = ({ signal }) => epurchasePosShow(poId, { signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosShow>>> = ({ signal }) => epurchasePosShow(poId,params, { signal, ...fetchOptions });
 
 
 
@@ -403,33 +436,41 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type EpurchasePosShowSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof epurchasePosShow>>>
-export type EpurchasePosShowSuspenseQueryError = AuthenticationExceptionResponse | EpurchasePosShow502
+export type EpurchasePosShowSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502
 
 
-export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params: undefined |  EpurchasePosShowParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Read-only proxy of one upstream purchase order's line items.
+ * @summary Read-only proxy of one upstream purchase order's line items, with the
+local period ledger overlaid (line periods on `data.*`, the document
+period in `meta.period`). When the client passes the `ref` it linked
+the detail with, `meta.document` carries the upstream header row;
+otherwise — or when the list lookup fails — it is null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
 
-export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | EpurchasePosShow502>(
- poId: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
+export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof epurchasePosShow>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosShow502>(
+ poId: string,
+    params?: EpurchasePosShowParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosShow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getEpurchasePosShowSuspenseQueryOptions(poId,options)
+  const queryOptions = getEpurchasePosShowSuspenseQueryOptions(poId,params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

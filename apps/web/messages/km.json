@@ -64,6 +64,7 @@
     "epurchaseSuppliers": "អ្នកផ្គត់ផ្គង់",
     "epurchasePrs": "បញ្ជី PR",
     "epurchasePos": "បញ្ជី PO",
+    "epurchasePeriods": "រយៈពេល",
     "userMgt": "គ្រប់គ្រងអ្នកប្រើប្រាស់",
     "users": "អ្នកប្រើប្រាស់",
     "employeeProfiles": "ប្រវត្តិរូបបុគ្គលិក",
@@ -632,6 +633,23 @@
       "relogin": "ចូលម្តងទៀតជាមួយ E-Purchase",
       "dismiss": "បិទ"
     },
+    "period": {
+      "title": "រយៈពេល",
+      "description": "កំណត់កាលបរិច្ឆេទចាប់ផ្តើម និងបញ្ចប់។",
+      "edit": "កែរយៈពេល",
+      "editLine": "កែរយៈពេលបន្ទាត់",
+      "from": "ចាប់ផ្តើម",
+      "to": "បញ្ចប់",
+      "note": "កំណត់សម្គាល់",
+      "notePlaceholder": "កំណត់សម្គាល់សម្រាប់រយៈពេលនេះ (ស្រេចចិត្ត)...",
+      "alertTargets": "ជូនដំណឹង Telegram",
+      "selectAlertTargets": "ជ្រើសរើសអ្នកប្រើប្រាស់...",
+      "noAlertTargets": "មិនមានអ្នកប្រើប្រាស់ដែលបានភ្ជាប់ Telegram ទេ។",
+      "save": "រក្សាទុក",
+      "cancel": "បោះបង់",
+      "saving": "កំពុងរក្សាទុក...",
+      "saved": "បានរក្សាទុករយៈពេល"
+    },
     "table": {
       "active": "សកម្ម",
       "inactive": "អសកម្ម"
@@ -679,7 +697,8 @@
       "requester": "អ្នកស្នើសុំ",
       "createdAt": "ថ្ងៃបង្កើត",
       "status": "ស្ថានភាព",
-      "purchaseStatus": "ស្ថានភាពទិញ"
+      "purchaseStatus": "ស្ថានភាពទិញ",
+      "period": "រយៈពេល"
     },
     "table": {
       "openMenu": "បើកម៉ឺនុយ",
@@ -689,6 +708,7 @@
       "title": "តម្រូវការទិញ",
       "back": "ត្រឡប់ទៅបញ្ជី PR",
       "notFound": "រកមិនឃើញតម្រូវការទិញទេ។",
+      "header": "ព័ត៌មានឯកសារ",
       "lines": "បន្ទាត់ទំនិញ",
       "columns": {
         "itemCode": "លេខទំនិញ",
@@ -703,7 +723,8 @@
         "unitType": "ឯកតា",
         "unitPrice": "តម្លៃ",
         "subTotal": "តម្លៃសរុប",
-        "status": "ស្ថានភាព"
+        "status": "ស្ថានភាព",
+        "period": "រយៈពេល"
       }
     }
   },
@@ -720,7 +741,8 @@
       "prepareByName": "អ្នករៀបចំ",
       "createdAt": "ថ្ងៃបង្កើត",
       "status": "ស្ថានភាព",
-      "purchaseStatus": "ស្ថានភាពទិញ"
+      "purchaseStatus": "ស្ថានភាពទិញ",
+      "period": "រយៈពេល"
     },
     "table": {
       "openMenu": "បើកម៉ឺនុយ",
@@ -730,6 +752,7 @@
       "title": "ការបញ្ជាទិញ",
       "back": "ត្រឡប់ទៅបញ្ជី PO",
       "notFound": "រកមិនឃើញការបញ្ជាទិញទេ។",
+      "header": "ព័ត៌មានឯកសារ",
       "lines": "បន្ទាត់ទំនិញ",
       "columns": {
         "currency": "រូបិយប័ណ្ណ",
@@ -750,8 +773,43 @@
         "purchaseQty": "ចំនួនទទួលបាន",
         "cancelQty": "ចំនួនបោះបង់",
         "pendingQty": "ចំនួននៅសេស",
-        "status": "ស្ថានភាព"
+        "status": "ស្ថានភាព",
+        "period": "រយៈពេល"
       }
+    }
+  },
+  "epurchasePeriods": {
+    "title": "បញ្ជីរយៈពេល",
+    "description": "រយៈពេលគណនេយ្យដែលបានកំណត់លើឯកសារ PR និង PO នៃប្រព័ន្ធទិញអេឡិចត្រូនិក។",
+    "searchPlaceholder": "តម្រង់តាមលេខឯកសារ...",
+    "loadFailed": "មិនអាចផ្ទុកបញ្ជីរយៈពេលបានទេ។",
+    "columns": {
+      "docType": "ប្រភេទ",
+      "docRef": "ឯកសារ",
+      "requester": "អ្នកស្នើសុំ",
+      "period": "រយៈពេល",
+      "status": "ស្ថានភាព",
+      "description": "ការពិពណ៌នា",
+      "updatedBy": "កំណត់ដោយ",
+      "updatedAt": "ថ្ងៃកែប្រែ"
+    },
+    "status": {
+      "alerted": "បានជូនដំណឹង",
+      "notAlerted": "មិនទាន់ជូនដំណឹង",
+      "endsToday": "បញ្ចប់ថ្ងៃនេះ",
+      "ended": "បានបញ្ចប់",
+      "daysLeft": "នៅសល់ {days} ថ្ងៃ"
+    },
+    "table": {
+      "openMenu": "បើកម៉ឺនុយ",
+      "view": "មើល",
+      "sendAlert": "ផ្ញើជូនដំណឹង",
+      "alertSent": "បានផ្ញើជូនដំណឹង"
+    },
+    "filter": {
+      "all": "ទាំងអស់",
+      "pr": "PR",
+      "po": "PO"
     }
   },
   "purchaseOrders": {

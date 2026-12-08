@@ -4,9 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
+import type { EpurchasePrsShow200Meta } from './epurchasePrsShow200Meta';
 
 export type EpurchasePrsShow200 = {
   data: unknown[];
-  /** @nullable */
-  meta: null;
+  meta: EpurchasePrsShow200Meta;
 };

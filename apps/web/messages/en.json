@@ -64,6 +64,7 @@
     "epurchaseSuppliers": "Suppliers",
     "epurchasePrs": "PR List",
     "epurchasePos": "PO List",
+    "epurchasePeriods": "Periods",
     "userMgt": "User Mgt",
     "users": "Users",
     "employeeProfiles": "Employee Profiles",
@@ -633,6 +634,23 @@
       "relogin": "Relogin with E-Purchase",
       "dismiss": "Dismiss"
     },
+    "period": {
+      "title": "Period",
+      "description": "Set the start and end date for this period.",
+      "edit": "Edit period",
+      "editLine": "Edit line period",
+      "from": "From",
+      "to": "To",
+      "note": "Note",
+      "notePlaceholder": "Optional note for this period...",
+      "alertTargets": "Telegram alert",
+      "selectAlertTargets": "Select users...",
+      "noAlertTargets": "No users with Telegram linked.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "saved": "Period saved"
+    },
     "table": {
       "active": "Active",
       "inactive": "Inactive"
@@ -680,7 +698,8 @@
       "requester": "Requester",
       "createdAt": "Created At",
       "status": "Status",
-      "purchaseStatus": "Purchase Status"
+      "purchaseStatus": "Purchase Status",
+      "period": "Period"
     },
     "table": {
       "openMenu": "Open menu",
@@ -690,6 +709,7 @@
       "title": "Purchase Requisition",
       "back": "Back to PR list",
       "notFound": "Purchase requisition not found.",
+      "header": "Document Details",
       "lines": "Line Items",
       "columns": {
         "itemCode": "Item code",
@@ -704,7 +724,8 @@
         "unitType": "UOM",
         "unitPrice": "Price",
         "subTotal": "Total Price",
-        "status": "Status"
+        "status": "Status",
+        "period": "Period"
       }
     }
   },
@@ -721,7 +742,8 @@
       "prepareByName": "Prepared By",
       "createdAt": "Created At",
       "status": "Status",
-      "purchaseStatus": "Purchase Status"
+      "purchaseStatus": "Purchase Status",
+      "period": "Period"
     },
     "table": {
       "openMenu": "Open menu",
@@ -731,6 +753,7 @@
       "title": "Purchase Order",
       "back": "Back to PO list",
       "notFound": "Purchase order not found.",
+      "header": "Document Details",
       "lines": "Line Items",
       "columns": {
         "currency": "Currency",
@@ -751,8 +774,43 @@
         "purchaseQty": "Received Qty",
         "cancelQty": "Cancelled Qty",
         "pendingQty": "Pending Qty",
-        "status": "Status"
+        "status": "Status",
+        "period": "Period"
       }
+    }
+  },
+  "epurchasePeriods": {
+    "title": "Period Ledger",
+    "description": "Accounting periods set on e-purchase PR and PO documents.",
+    "searchPlaceholder": "Filter by document number...",
+    "loadFailed": "Could not load the period ledger.",
+    "columns": {
+      "docType": "Type",
+      "docRef": "Document",
+      "requester": "Requester",
+      "period": "Period",
+      "status": "Status",
+      "description": "Description",
+      "updatedBy": "Set By",
+      "updatedAt": "Updated At"
+    },
+    "status": {
+      "alerted": "Alerted",
+      "notAlerted": "Not alerted",
+      "endsToday": "Ends today",
+      "ended": "Ended",
+      "daysLeft": "{days} days left"
+    },
+    "table": {
+      "openMenu": "Open menu",
+      "view": "View",
+      "sendAlert": "Send alert",
+      "alertSent": "Alert sent"
+    },
+    "filter": {
+      "all": "All",
+      "pr": "PR",
+      "po": "PO"
     }
   },
   "purchaseOrders": {

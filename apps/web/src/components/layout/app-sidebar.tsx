@@ -89,6 +89,7 @@ const navItems: NavItem[] = [
       { key: "epurchaseSuppliers", href: "/epurchase/suppliers", enabled: true },
       { key: "epurchasePrs", href: "/epurchase/prs", enabled: true },
       { key: "epurchasePos", href: "/epurchase/pos", enabled: true },
+      { key: "epurchasePeriods", href: "/epurchase/periods", enabled: true },
     ],
   },
   {

@@ -42,6 +42,7 @@ class EPurchasePrLineResource extends JsonResource
             'purchaseOrderQty' => (int) ($this->resource['purchase_order_qty'] ?? 0),
             'remainAfterPo' => (int) ($this->resource['remain_after_po'] ?? 0),
             'forceClose' => (int) ($this->resource['force_close'] ?? 0),
+            'period' => $this->resource['period'] ?? null,
         ];
     }
 }

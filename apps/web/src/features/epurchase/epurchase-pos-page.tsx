@@ -4,10 +4,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Eye, MoreHorizontal } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil } from "lucide-react"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
 import { epurchasePosIndex } from "@/lib/api/epurchase-po/epurchase-po"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
+import { formatDateTime } from "@/lib/utils"
 import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
@@ -24,6 +25,8 @@ import {
   EPurchaseLoginRequired,
   requiresEPurchaseLogin,
 } from "@/features/epurchase/components/login-required"
+import { PeriodDialog } from "@/features/epurchase/components/period-dialog"
+import { formatPeriod, type EPurchasePeriod } from "@/features/epurchase/period"
 
 export type EPurchasePo = {
   id: number
@@ -37,6 +40,7 @@ export type EPurchasePo = {
   createdAt: string
   status: string | null
   purchaseStatus: string | null
+  period: EPurchasePeriod | null
 }
 
 export type EPurchasePosPage = {
@@ -57,9 +61,12 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
   return debounced
 }
 
-function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchasePo>[] {
+function useEPurchaseColumns(
+  onEditPeriod: (row: EPurchasePo) => void
+): ColumnDef<DataTableFeatures, EPurchasePo>[] {
   const tc = useTranslations("epurchasePos.columns")
   const tt = useTranslations("epurchasePos.table")
+  const tp = useTranslations("epurchase.period")
   const router = useRouter()
 
   return [
@@ -115,7 +122,7 @@ function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchasePo>[] {
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-muted-foreground">
-          {row.getValue("createdAt")}
+          {formatDateTime(row.getValue("createdAt"))}
         </span>
       ),
     }),
@@ -130,6 +137,16 @@ function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchasePo>[] {
         <DataTableColumnHeader column={column} title={tc("purchaseStatus")} />
       ),
       cell: ({ row }) => row.getValue("purchaseStatus") || "—",
+    }),
+    columnHelper.accessor("period", {
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={tc("period")} />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap font-mono text-xs">
+          {formatPeriod(row.getValue("period"))}
+        </span>
+      ),
     }),
     columnHelper.display({
       id: "actions",
@@ -156,6 +173,10 @@ function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchasePo>[] {
                   <Eye className="mr-2 size-4" />
                   {tt("view")}
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEditPeriod(row.original)}>
+                  <Pencil className="mr-2 size-4" />
+                  {tp("edit")}
+                </DropdownMenuItem>
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -170,9 +191,10 @@ export function EPurchasePosPage() {
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(20)
+  const [periodTarget, setPeriodTarget] = useState<EPurchasePo | null>(null)
 
   const debouncedSearch = useDebouncedValue(search, 300)
-  const columns = useEPurchaseColumns()
+  const columns = useEPurchaseColumns(setPeriodTarget)
 
   const query = useQuery({
     queryKey: ["epurchasePos", debouncedSearch, page, perPage],
@@ -192,7 +214,7 @@ export function EPurchasePosPage() {
   })
 
   if (query.isPending) {
-    return <DataTableSkeleton columns={9} actions={1} />
+    return <DataTableSkeleton columns={10} actions={1} />
   }
 
   if (query.isError) {
@@ -235,6 +257,20 @@ export function EPurchasePosPage() {
           },
         }}
       />
+      {periodTarget !== null && (
+        <PeriodDialog
+          key={periodTarget.id}
+          open
+          onOpenChange={(next) => {
+            if (!next) setPeriodTarget(null)
+          }}
+          docType="po"
+          docId={periodTarget.id}
+          docRef={periodTarget.poRefNum}
+          requester={periodTarget.prepareByName}
+          value={periodTarget.period}
+        />
+      )}
     </div>
   )
 }

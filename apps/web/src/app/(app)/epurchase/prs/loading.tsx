@@ -1,5 +1,5 @@
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 
 export default function Loading() {
-  return <DataTableSkeleton columns={7} actions={1} />
+  return <DataTableSkeleton columns={8} actions={1} />
 }

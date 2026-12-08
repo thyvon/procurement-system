@@ -33,6 +33,7 @@ class EPurchasePoResource extends JsonResource
             'purchaseStatus' => is_string($this->resource['purchase_status'] ?? null)
                 ? $this->resource['purchase_status']
                 : null,
+            'period' => $this->resource['period'] ?? null,
         ];
     }
 }
