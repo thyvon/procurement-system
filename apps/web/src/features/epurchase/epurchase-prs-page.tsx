@@ -8,7 +8,7 @@ import { Eye, MoreHorizontal, Pencil } from "lucide-react"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
 import { epurchasePrsIndex } from "@/lib/api/epurchase-pr/epurchase-pr"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
-import { formatDateTime } from "@/lib/utils"
+import { formatDateTime, moneyDecimalDigits } from "@/lib/utils"
 import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
@@ -94,7 +94,7 @@ function useEPurchaseColumns(
       cell: ({ row }) => {
         const amount = row.getValue("amount")
         return amount !== null && amount !== undefined
-          ? `$${Number(amount).toFixed(2)}`
+          ? `$${Number(amount).toFixed(moneyDecimalDigits("USD"))}`
           : "—"
       },
     }),

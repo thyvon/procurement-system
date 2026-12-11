@@ -30,7 +30,7 @@ class Evaluation extends Model
     {
         return [
             'exchange_rate' => 'decimal:6',
-            'awarded_total' => 'decimal:2',
+            'awarded_total' => 'decimal:6',
         ];
     }
 

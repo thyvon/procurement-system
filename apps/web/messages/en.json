@@ -748,7 +748,8 @@
     },
     "table": {
       "openMenu": "Open menu",
-      "view": "View"
+      "view": "View",
+      "print": "Print"
     },
     "detail": {
       "title": "Purchase Order",
@@ -1721,7 +1722,8 @@
     "description": "Manage organization-wide settings.",
     "tabs": {
       "branding": "Branding",
-      "telegram": "Telegram"
+      "telegram": "Telegram",
+      "display": "Display"
     },
     "logoTitle": "Logo",
     "logoDescription": "Shown in the sidebar and on printed documents.",
@@ -1757,6 +1759,17 @@
       "registerWebhook": "Register webhook",
       "registering": "Registering…",
       "webhookRegistered": "Webhook registered."
+    },
+    "display": {
+      "cardTitle": "Display formatting",
+      "cardDescription": "Decimal places used when rendering money and quantities. Leave a field empty to fall back to the environment default (legacy per-currency money and raw quantities).",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Settings saved.",
+      "envFallbackHint": "Falls back to {env}.",
+      "overriddenHint": "Overridden — the {env} environment value is ignored.",
+      "rangeHint": "{min}–{max}. Leave empty to fall back to {env}.",
+      "loadFailed": "Could not load display settings."
     }
   },
   "telegram": {

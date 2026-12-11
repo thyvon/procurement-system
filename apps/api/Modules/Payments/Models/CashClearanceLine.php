@@ -45,10 +45,10 @@ class CashClearanceLine extends Model
         return [
             'invoice_date' => 'date',
             'qty' => 'decimal:4',
-            'unit_price_usd' => 'decimal:2',
-            'discount_usd' => 'decimal:2',
-            'vat_usd' => 'decimal:2',
-            'amount_usd' => 'decimal:2',
+            'unit_price_usd' => 'decimal:6',
+            'discount_usd' => 'decimal:6',
+            'vat_usd' => 'decimal:6',
+            'amount_usd' => 'decimal:6',
         ];
     }
 

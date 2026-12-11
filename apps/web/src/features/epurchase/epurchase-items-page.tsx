@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
 import { epurchaseItemsIndex } from "@/lib/api/epurchase-item/epurchase-item"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
+import { moneyDecimalDigits } from "@/lib/utils"
 import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
@@ -92,7 +93,7 @@ function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchaseItem>[] {
       cell: ({ row }) => {
         const price = row.getValue("estimatePrice")
         return price !== null && price !== undefined
-          ? `$${Number(price).toFixed(2)}`
+          ? `$${Number(price).toFixed(moneyDecimalDigits("USD"))}`
           : "—"
       },
     }),
@@ -103,7 +104,7 @@ function useEPurchaseColumns(): ColumnDef<DataTableFeatures, EPurchaseItem>[] {
       cell: ({ row }) => {
         const price = row.getValue("avgPrice")
         return price !== null && price !== undefined
-          ? `$${Number(price).toFixed(2)}`
+          ? `$${Number(price).toFixed(moneyDecimalDigits("USD"))}`
           : "—"
       },
     }),

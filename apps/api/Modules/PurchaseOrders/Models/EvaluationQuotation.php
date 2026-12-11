@@ -36,10 +36,10 @@ class EvaluationQuotation extends Model
     protected function casts(): array
     {
         return [
-            'discount' => 'decimal:2',
-            'vat' => 'decimal:2',
-            'subtotal' => 'decimal:2',
-            'grand_total' => 'decimal:2',
+            'discount' => 'decimal:6',
+            'vat' => 'decimal:6',
+            'subtotal' => 'decimal:6',
+            'grand_total' => 'decimal:6',
         ];
     }
 

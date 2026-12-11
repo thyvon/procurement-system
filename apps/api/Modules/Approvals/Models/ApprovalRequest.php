@@ -50,7 +50,7 @@ class ApprovalRequest extends Model
     protected function casts(): array
     {
         return [
-            'amount_snapshot' => 'decimal:2',
+            'amount_snapshot' => 'decimal:6',
             'snapshot' => 'array',
             'decided_at' => 'datetime',
         ];

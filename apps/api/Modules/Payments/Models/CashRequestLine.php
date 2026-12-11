@@ -32,8 +32,8 @@ class CashRequestLine extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
-            'amount_usd' => 'decimal:2',
+            'amount' => 'decimal:6',
+            'amount_usd' => 'decimal:6',
         ];
     }
 

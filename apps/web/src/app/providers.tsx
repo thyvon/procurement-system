@@ -15,10 +15,20 @@ import { installAuthRefresh } from "@/lib/auth/refresh";
 import { requiresEPurchaseLogin } from "@/features/epurchase/components/login-required";
 import { SessionExpiredDialog } from "@/features/epurchase/components/session-expired-dialog";
 import { timeZone } from "@/i18n/config";
+import { useNumberSettingsSync } from "@/hooks/use-number-settings";
 
 // Module scope (not an effect): runs before any component mounts, so even
 // the first request of a page load is covered by the 401 replay.
 installAuthRefresh();
+
+// Must render INSIDE QueryClientProvider — useQuery in the Providers body
+// itself would run above the provider and throw "No QueryClient set".
+// Pushes Settings → Display into the number-settings store that
+// formatMoney/formatQty read (no-op with no token).
+function NumberSettingsSync() {
+  useNumberSettingsSync();
+  return null;
+}
 
 export default function Providers({
   children,
@@ -68,6 +78,7 @@ export default function Providers({
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
       <QueryClientProvider client={queryClient}>
         <RouteProgressBar />
+        <NumberSettingsSync />
         {children}
         <Toaster position="top-right" />
         <SessionExpiredDialog

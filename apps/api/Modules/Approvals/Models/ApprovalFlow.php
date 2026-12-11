@@ -28,8 +28,8 @@ class ApprovalFlow extends Model
     protected function casts(): array
     {
         return [
-            'min_amount' => 'decimal:2',
-            'max_amount' => 'decimal:2',
+            'min_amount' => 'decimal:6',
+            'max_amount' => 'decimal:6',
             'is_active' => 'boolean',
         ];
     }

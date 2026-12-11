@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowLeft, Ban, Pencil, Printer, Trash2 } from "lucide-react";
 import { unwrap, withAuth } from "@/lib/api-client";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate, formatMoney, formatQty } from "@/lib/utils";
 import {
   getPaymentsCashClearancesPrintUrl,
   paymentsCashClearancesDestroy,
@@ -422,7 +422,7 @@ export function CashClearanceDetail({
                   align: "center",
                   cell: (line) => (
                     <span className="flex h-8 items-center justify-center text-xs tabular-nums">
-                      {line.qty}
+                      {formatQty(line.qty)}
                     </span>
                   ),
                 },

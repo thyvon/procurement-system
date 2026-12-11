@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { unwrap, withAuth } from "@/lib/api-client";
 import { productsItemsShow } from "@/lib/api/product/product";
+import { moneyDecimalDigits } from "@/lib/utils";
 import type { ProductsItemsShow200Data } from "@/lib/api/model/productsItemsShow200Data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,7 +123,7 @@ export function ProductDetail({ productId }: { productId: string }) {
               label={t("purchasePrice")}
               value={
                 product.purchasePrice !== null
-                  ? `$${Number(product.purchasePrice).toFixed(2)}`
+                  ? `$${Number(product.purchasePrice).toFixed(moneyDecimalDigits("USD"))}`
                   : null
               }
             />
@@ -130,7 +131,7 @@ export function ProductDetail({ productId }: { productId: string }) {
               label={t("subUnitPurchasePrice")}
               value={
                 product.subUnitPurchasePrice !== null
-                  ? `$${Number(product.subUnitPurchasePrice).toFixed(2)}`
+                  ? `$${Number(product.subUnitPurchasePrice).toFixed(moneyDecimalDigits("USD"))}`
                   : null
               }
             />
@@ -173,12 +174,12 @@ export function ProductDetail({ productId }: { productId: string }) {
                       <td className="px-3 py-2">{v.name}</td>
                       <td className="px-3 py-2 font-mono">
                         {v.purchasePrice !== null
-                          ? `$${Number(v.purchasePrice).toFixed(2)}`
+                          ? `$${Number(v.purchasePrice).toFixed(moneyDecimalDigits("USD"))}`
                           : "—"}
                       </td>
                       <td className="px-3 py-2 font-mono">
                         {v.subUnitPurchasePrice !== null
-                          ? `$${Number(v.subUnitPurchasePrice).toFixed(2)}`
+                          ? `$${Number(v.subUnitPurchasePrice).toFixed(moneyDecimalDigits("USD"))}`
                           : "—"}
                       </td>
                     </tr>

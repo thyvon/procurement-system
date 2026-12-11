@@ -515,7 +515,7 @@ function ProductFormInner({ mode, productId, categories, initial }: ProductFormI
                     <Input
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.0001"
                       value={purchasePrice}
                       onChange={(e) => setPurchasePrice(e.target.value)}
                       placeholder="0.00"
@@ -527,7 +527,7 @@ function ProductFormInner({ mode, productId, categories, initial }: ProductFormI
                     <Input
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.0001"
                       value={subUnitPurchasePrice}
                       onChange={(e) => setSubUnitPurchasePrice(e.target.value)}
                       placeholder="0.00"

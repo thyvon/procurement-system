@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { unwrap, withAuth } from "@/lib/api-client";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
+import { formatDate, formatDateTime, formatMoney, formatQty } from "@/lib/utils";
 import type { InvoiceResource } from "@/lib/api/model/invoiceResource";
 import type { InvoiceLineResource } from "@/lib/api/model/invoiceLineResource";
 import type { InvoicePaymentResource } from "@/lib/api/model/invoicePaymentResource";
@@ -411,7 +411,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
                 align: "right",
                 cell: (line) => (
                   <span className="flex h-8 items-center justify-end text-xs tabular-nums">
-                    {line.qty}
+                    {formatQty(line.qty)}
                   </span>
                 ),
               },

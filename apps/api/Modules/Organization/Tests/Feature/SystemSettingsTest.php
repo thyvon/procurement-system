@@ -27,6 +27,8 @@ beforeEach(function () {
     config()->set('services.telegram.bot_token', 'env-token-canary');
     config()->set('services.telegram.alerts_enabled', true);
     config()->set('services.telegram.alert_rate_per_minute', 30);
+    config()->set('display.money_decimal_places', null);
+    config()->set('display.qty_decimal_places', null);
 });
 
 function systemSettingItem(TestResponse $response, string $key): array
@@ -233,4 +235,81 @@ it('ignores database rows that are not in the whitelist', function () {
     app(SystemSettingsService::class)->overlayConfig();
 
     expect(config('app.key'))->not->toBe('compromised');
+});
+
+it('returns the display settings with environment fallbacks for staff readers', function () {
+    test()->actingAs($this->staff, 'sanctum');
+
+    $response = $this->getJson('/api/v1/system-settings/display')->assertOk()
+        ->assertJsonPath('data.group', 'display')
+        ->assertJsonPath('data.label', 'Display formatting');
+
+    expect($response->json('data.items'))->toHaveCount(2);
+
+    $money = systemSettingItem($response, 'money_decimal_places');
+    expect($money['value'])->toBeNull()
+        ->and($money['configured'])->toBeFalse()
+        ->and($money['secret'])->toBeFalse()
+        ->and($money['env'])->toBe('MONEY_DECIMAL_PLACES')
+        ->and($money['min'])->toBe(0)
+        ->and($money['max'])->toBe(6);
+
+    $qty = systemSettingItem($response, 'qty_decimal_places');
+    expect($qty['min'])->toBe(0)
+        ->and($qty['max'])->toBe(4);
+});
+
+it('persists display overrides and applies them to config in the same request', function () {
+    test()->actingAs($this->admin, 'sanctum');
+
+    $response = $this->putJson('/api/v1/system-settings/display', ['values' => [
+        'money_decimal_places' => 4,
+        'qty_decimal_places' => 3,
+    ]])->assertOk()
+        ->assertJsonPath('data.group', 'display');
+
+    expect(systemSettingItem($response, 'money_decimal_places')['value'])->toBe(4)
+        ->and(systemSettingItem($response, 'money_decimal_places')['configured'])->toBeTrue()
+        ->and(systemSettingItem($response, 'qty_decimal_places')['value'])->toBe(3)
+        ->and(config('display.money_decimal_places'))->toBe(4)
+        ->and(config('display.qty_decimal_places'))->toBe(3);
+
+    expect(SystemSetting::query()->where('group', 'display')->count())->toBe(2);
+});
+
+it('rejects out-of-range display decimal places', function () {
+    test()->actingAs($this->admin, 'sanctum');
+
+    $this->putJson('/api/v1/system-settings/display', ['values' => ['money_decimal_places' => 7]])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['values.money_decimal_places']);
+
+    $this->putJson('/api/v1/system-settings/display', ['values' => ['money_decimal_places' => -1]])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['values.money_decimal_places']);
+
+    $this->putJson('/api/v1/system-settings/display', ['values' => ['qty_decimal_places' => 5]])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['values.qty_decimal_places']);
+
+    $this->putJson('/api/v1/system-settings/display', ['values' => ['money_decimal_places' => 'many']])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['values.money_decimal_places']);
+
+    expect(SystemSetting::query()->count())->toBe(0);
+});
+
+it('clears a display override with null and falls back to the environment', function () {
+    test()->actingAs($this->admin, 'sanctum');
+
+    $this->putJson('/api/v1/system-settings/display', ['values' => ['money_decimal_places' => 4]])->assertOk();
+    expect(config('display.money_decimal_places'))->toBe(4);
+
+    $response = $this->putJson('/api/v1/system-settings/display', ['values' => ['money_decimal_places' => null]])
+        ->assertOk();
+
+    expect(systemSettingItem($response, 'money_decimal_places')['value'])->toBeNull()
+        ->and(systemSettingItem($response, 'money_decimal_places')['configured'])->toBeFalse()
+        ->and(config('display.money_decimal_places'))->toBeNull()
+        ->and(SystemSetting::query()->where('key', 'money_decimal_places')->sole()->value)->toBeNull();
 });

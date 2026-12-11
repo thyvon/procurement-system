@@ -47,8 +47,8 @@ class InvoicePayment extends Model
         return [
             'paid_at' => 'date',
             'exchange_rate' => 'decimal:6',
-            'amount' => 'decimal:2',
-            'amount_usd' => 'decimal:2',
+            'amount' => 'decimal:6',
+            'amount_usd' => 'decimal:6',
             'is_auto' => 'boolean',
         ];
     }

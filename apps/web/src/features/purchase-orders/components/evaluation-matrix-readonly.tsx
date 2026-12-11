@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn, formatMoney, formatQty } from "@/lib/utils";
 import {
   CRITERIA_KEYS,
   DESCRIPTION_WIDTH,
@@ -184,7 +184,7 @@ export function EvaluationMatrixReadOnly({
                 </td>
                 <td className={cell}>
                   <div className="flex h-7 items-center justify-center tabular-nums">
-                    {item.qty}
+                    {formatQty(item.qty)}
                   </div>
                 </td>
                 <td className={cell}>

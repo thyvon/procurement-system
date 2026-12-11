@@ -19,6 +19,29 @@
 */
 
 return [
+    'display' => [
+        'label' => 'Display formatting',
+        'keys' => [
+            'money_decimal_places' => [
+                'label' => 'Money decimal places',
+                'config' => 'display.money_decimal_places',
+                'env' => 'MONEY_DECIMAL_PLACES',
+                'type' => 'integer',
+                'secret' => false,
+                'min' => 0,
+                'max' => 6,
+            ],
+            'qty_decimal_places' => [
+                'label' => 'Quantity decimal places',
+                'config' => 'display.qty_decimal_places',
+                'env' => 'QTY_DECIMAL_PLACES',
+                'type' => 'integer',
+                'secret' => false,
+                'min' => 0,
+                'max' => 4,
+            ],
+        ],
+    ],
     'telegram' => [
         'label' => 'Telegram integration',
         'keys' => [

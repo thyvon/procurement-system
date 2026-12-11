@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
+import { moneyDecimalDigits } from "@/lib/utils"
 import { ImportDialog } from "./import-dialog"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 import { useMe } from "@/hooks/use-me"
@@ -101,7 +102,7 @@ function useProductColumns({
       cell: ({ row }) => {
         const price = row.getValue("purchasePrice")
         return price !== null
-          ? `$${Number(price).toFixed(2)}`
+          ? `$${Number(price).toFixed(moneyDecimalDigits("USD"))}`
           : "—"
       },
     }),

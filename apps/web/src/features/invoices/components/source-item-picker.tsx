@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client";
+import { formatQty } from "@/lib/utils";
 import {
   epurchasePosIndex,
   epurchasePosShow,
@@ -436,10 +437,10 @@ export function SourceItemPicker({
                         </td>
                         <td className="px-2 py-1.5 text-right font-mono text-sm tabular-nums">
                           {sourceType === "pr"
-                            ? qtyToText(
-                                prRemainingQty(line as EPurchasePrLine)
+                            ? formatQty(
+                                qtyToText(prRemainingQty(line as EPurchasePrLine))
                               )
-                            : (line.qty ?? "—")}
+                            : formatQty(line.qty)}
                         </td>
                         <td className="px-2 py-1.5 text-right font-mono text-sm tabular-nums">
                           {sourceType === "pr"

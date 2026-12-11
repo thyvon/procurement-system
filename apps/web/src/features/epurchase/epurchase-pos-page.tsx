@@ -4,11 +4,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Eye, MoreHorizontal, Pencil, UserRound } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil, Printer, UserRound } from "lucide-react"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
-import { epurchasePosIndex } from "@/lib/api/epurchase-po/epurchase-po"
+import {
+  epurchasePosIndex,
+  getEpurchasePosPdfUrl,
+} from "@/lib/api/epurchase-po/epurchase-po"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
-import { formatDateTime } from "@/lib/utils"
+import { formatDateTime, moneyDecimalDigits } from "@/lib/utils"
+import { usePrintPreview } from "@/hooks/use-print-preview"
 import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
@@ -62,7 +66,8 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 }
 
 function useEPurchaseColumns(
-  onEditPeriod: (row: EPurchasePo) => void
+  onEditPeriod: (row: EPurchasePo) => void,
+  onPrint: (row: EPurchasePo) => void,
 ): ColumnDef<DataTableFeatures, EPurchasePo>[] {
   const tc = useTranslations("epurchasePos.columns")
   const tt = useTranslations("epurchasePos.table")
@@ -107,7 +112,7 @@ function useEPurchaseColumns(
         const amount = row.getValue("amount")
         if (amount === null || amount === undefined) return "—"
         const currency: string = row.original.currency
-        return `${currency ? `${currency} ` : ""}${Number(amount).toFixed(2)}`
+        return `${currency ? `${currency} ` : ""}${Number(amount).toFixed(moneyDecimalDigits(currency))}`
       },
     }),
     columnHelper.accessor("prepareByName", {
@@ -173,6 +178,10 @@ function useEPurchaseColumns(
                   <Eye className="mr-2 size-4" />
                   {tt("view")}
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onPrint(row.original)}>
+                  <Printer className="mr-2 size-4" />
+                  {tt("print")}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onEditPeriod(row.original)}>
                   <Pencil className="mr-2 size-4" />
                   {tp("edit")}
@@ -193,9 +202,12 @@ export function EPurchasePosPage() {
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(20)
   const [periodTarget, setPeriodTarget] = useState<EPurchasePo | null>(null)
+  const print = usePrintPreview()
 
   const debouncedSearch = useDebouncedValue(search, 300)
-  const columns = useEPurchaseColumns(setPeriodTarget)
+  const columns = useEPurchaseColumns(setPeriodTarget, (row) =>
+    print.open(getEpurchasePosPdfUrl(String(row.id)), row.poRefNum),
+  )
 
   const query = useQuery({
     queryKey: ["epurchasePos", debouncedSearch, myPo, page, perPage],
@@ -289,6 +301,7 @@ export function EPurchasePosPage() {
           value={periodTarget.period}
         />
       )}
+      {print.dialog}
     </div>
   )
 }

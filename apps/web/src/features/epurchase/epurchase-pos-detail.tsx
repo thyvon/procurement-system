@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { ArrowLeft, FileText, Pencil } from "lucide-react"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
-import { formatDateTime } from "@/lib/utils"
+import { formatDateTime, formatQty, moneyDecimalDigits } from "@/lib/utils"
 import {
   epurchasePosShow,
   getEpurchasePosPdfUrl,
@@ -180,7 +180,7 @@ export function EPurchasePoDetail({
 
   const money = (value: number | null, currency: string) =>
     value !== null
-      ? `${currency ? `${currency} ` : ""}${Number(value).toFixed(2)}`
+      ? `${currency ? `${currency} ` : ""}${Number(value).toFixed(moneyDecimalDigits(currency))}`
       : "—"
 
   const lineNet = (line: EPurchasePoLine) =>
@@ -459,7 +459,7 @@ export function EPurchasePoDetail({
                   width: "w-20",
                   cell: (line) => (
                     <span className="flex h-6 items-center font-mono">
-                      {line.qty ?? "—"}
+                      {formatQty(line.qty)}
                     </span>
                   ),
                 },
@@ -529,7 +529,7 @@ export function EPurchasePoDetail({
                   width: "w-28",
                   cell: (line) => (
                     <span className="flex h-6 items-center font-mono">
-                      {line.purchaseQty ?? "—"}
+                      {formatQty(line.purchaseQty)}
                     </span>
                   ),
                 },
@@ -539,7 +539,7 @@ export function EPurchasePoDetail({
                   width: "w-32",
                   cell: (line) => (
                     <span className="flex h-6 items-center font-mono">
-                      {line.cancelQty ?? "—"}
+                      {formatQty(line.cancelQty)}
                     </span>
                   ),
                 },
@@ -549,7 +549,7 @@ export function EPurchasePoDetail({
                   width: "w-28",
                   cell: (line) => (
                     <span className="flex h-6 items-center font-mono">
-                      {line.pendingQty ?? "—"}
+                      {formatQty(line.pendingQty)}
                     </span>
                   ),
                 },

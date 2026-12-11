@@ -56,10 +56,10 @@ class InvoiceLine extends Model
     {
         return [
             'qty' => 'decimal:4',
-            'unit_price' => 'decimal:2',
-            'discount' => 'decimal:2',
-            'line_total' => 'decimal:2',
-            'grand_total_usd' => 'decimal:2',
+            'unit_price' => 'decimal:6',
+            'discount' => 'decimal:6',
+            'line_total' => 'decimal:6',
+            'grand_total_usd' => 'decimal:6',
             'source_header_id' => 'integer',
             'source_line_id' => 'integer',
         ];

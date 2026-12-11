@@ -65,9 +65,9 @@ class AdvanceLiquidation extends Model
         return [
             'liquidation_date' => 'date',
             'exchange_rate' => 'decimal:6',
-            'total_actual_expense_usd' => 'decimal:2',
-            'total_cash_advance_usd' => 'decimal:2',
-            'remaining_cash_usd' => 'decimal:2',
+            'total_actual_expense_usd' => 'decimal:6',
+            'total_cash_advance_usd' => 'decimal:6',
+            'remaining_cash_usd' => 'decimal:6',
         ];
     }
 

@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BrandingTab } from "./components/branding-tab";
+import { DisplayTab } from "./components/display-tab";
 import { TelegramTab } from "./components/telegram-tab";
 
-type SettingsTab = "branding" | "telegram";
+type SettingsTab = "branding" | "telegram" | "display";
 
 export function SettingsPage() {
   const t = useTranslations("settings");
@@ -26,10 +27,17 @@ export function SettingsPage() {
         <TabsList>
           <TabsTrigger value="branding">{t("tabs.branding")}</TabsTrigger>
           <TabsTrigger value="telegram">{t("tabs.telegram")}</TabsTrigger>
+          <TabsTrigger value="display">{t("tabs.display")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {tab === "branding" ? <BrandingTab /> : <TelegramTab />}
+      {tab === "branding" ? (
+        <BrandingTab />
+      ) : tab === "telegram" ? (
+        <TelegramTab />
+      ) : (
+        <DisplayTab />
+      )}
     </div>
   );
 }

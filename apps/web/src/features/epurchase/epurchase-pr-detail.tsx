@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { ArrowLeft, Pencil } from "lucide-react"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
-import { formatDateTime } from "@/lib/utils"
+import { formatDateTime, formatQty, moneyDecimalDigits } from "@/lib/utils"
 import { epurchasePrsShow } from "@/lib/api/epurchase-pr/epurchase-pr"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -130,7 +130,7 @@ export function EPurchasePrDetail({
 
   const money = (value: number | null, currency: string) =>
     value !== null
-      ? `${currency ? `${currency} ` : ""}${Number(value).toFixed(2)}`
+      ? `${currency ? `${currency} ` : ""}${Number(value).toFixed(moneyDecimalDigits(currency))}`
       : "—"
 
   if (lines.length === 0) {
@@ -196,7 +196,7 @@ export function EPurchasePrDetail({
                   label={tc("amount")}
                   value={
                     docHeader.amount !== null
-                      ? `$${Number(docHeader.amount).toFixed(2)}`
+                      ? `$${Number(docHeader.amount).toFixed(moneyDecimalDigits("USD"))}`
                       : "—"
                   }
                 />
@@ -304,16 +304,16 @@ export function EPurchasePrDetail({
                       {line.departmentCode || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono">
-                      {line.qty ?? "—"}
+                      {formatQty(line.qty)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono">
-                      {line.canceled}
+                      {formatQty(line.canceled)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono">
-                      {line.purchaseOrderQty}
+                      {formatQty(line.purchaseOrderQty)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 font-mono">
-                      {line.remainAfterPo}
+                      {formatQty(line.remainAfterPo)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">
                       {line.unitType || "—"}

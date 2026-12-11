@@ -84,7 +84,7 @@ class CashRequest extends Model
         return [
             'request_date' => 'date',
             'exchange_rate' => 'decimal:6',
-            'total_usd' => 'decimal:2',
+            'total_usd' => 'decimal:6',
         ];
     }
 

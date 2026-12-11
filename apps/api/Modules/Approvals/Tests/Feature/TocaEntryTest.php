@@ -111,7 +111,7 @@ it('creates an authority entry', function () {
 
     expect($row['name'])->toBe('Senior approver')
         ->and($row['users'])->toBe([])
-        ->and($row['maxAmount'])->toBe('1000.00');
+        ->and($row['maxAmount'])->toBe('1000.000000');
 
     $stored = TocaEntry::query()->find($row['id']);
     expect((int) $stored->created_by)->toBe((int) $this->admin->getKey());
@@ -169,8 +169,8 @@ it('updates an authority entry', function () {
     $this->actingAs($this->admin, 'sanctum')
         ->putJson(tocaEntryUrl($entry), ['max_amount' => 2000])
         ->assertOk()
-        ->assertJsonPath('data.minAmount', '500.00')
-        ->assertJsonPath('data.maxAmount', '2000.00');
+        ->assertJsonPath('data.minAmount', '500.000000')
+        ->assertJsonPath('data.maxAmount', '2000.000000');
 
     // Only the maximum changes and dips below the stored minimum.
     $inverted = $this->actingAs($this->admin, 'sanctum')
