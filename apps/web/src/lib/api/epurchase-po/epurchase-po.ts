@@ -27,6 +27,8 @@ import type {
   EpurchasePosIndex200,
   EpurchasePosIndex502,
   EpurchasePosIndexParams,
+  EpurchasePosPdf502,
+  EpurchasePosPdfParams,
   EpurchasePosShow200,
   EpurchasePosShow502,
   EpurchasePosShowParams,
@@ -471,6 +473,228 @@ export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof ep
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getEpurchasePosShowSuspenseQueryOptions(poId,params,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type epurchasePosPdfResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type epurchasePosPdfResponse401 = {
+  data: AuthenticationExceptionResponse
+  status: 401
+}
+
+export type epurchasePosPdfResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
+export type epurchasePosPdfResponse502 = {
+  data: EpurchasePosPdf502
+  status: 502
+}
+
+export type epurchasePosPdfResponseSuccess = (epurchasePosPdfResponse200) & {
+  headers: Headers;
+};
+export type epurchasePosPdfResponseError = (epurchasePosPdfResponse401 | epurchasePosPdfResponse422 | epurchasePosPdfResponse502) & {
+  headers: Headers;
+};
+
+export type epurchasePosPdfResponse = (epurchasePosPdfResponseSuccess | epurchasePosPdfResponseError)
+
+export const getEpurchasePosPdfUrl = (poId: string,
+    params?: EpurchasePosPdfParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}/pdf?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}/pdf`
+}
+
+/**
+ * @summary Serve the upstream PDF of one purchase order as a binary response —
+the same contract as the local `…/print` endpoints, so the client's
+print-preview hook frames it like any other document. The company
+session stays server-side; the bytes are resolved through the
+company system's own preview chain
+ */
+export const epurchasePosPdf = async (poId: string,
+    params?: EpurchasePosPdfParams, options?: RequestInit): Promise<epurchasePosPdfResponse> => {
+
+  const res = await fetch(getEpurchasePosPdfUrl(poId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+  const data: epurchasePosPdfResponse['data'] = body as epurchasePosPdfResponse['data']
+  return { data, status: res.status, headers: res.headers } as epurchasePosPdfResponse
+}
+
+
+
+
+
+export const getEpurchasePosPdfQueryKey = (poId: string,
+    params?: EpurchasePosPdfParams,) => {
+    return [
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/epurchase/pos/${poId}/pdf`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEpurchasePosPdfQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosPdfQueryKey(poId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosPdf>>> = ({ signal }) => epurchasePosPdf(poId,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: poId !== null && poId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EpurchasePosPdfQueryResult = NonNullable<Awaited<ReturnType<typeof epurchasePosPdf>>>
+export type EpurchasePosPdfQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502
+
+
+export function useEpurchasePosPdf<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params: undefined |  EpurchasePosPdfParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epurchasePosPdf>>,
+          TError,
+          Awaited<ReturnType<typeof epurchasePosPdf>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpurchasePosPdf<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epurchasePosPdf>>,
+          TError,
+          Awaited<ReturnType<typeof epurchasePosPdf>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpurchasePosPdf<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Serve the upstream PDF of one purchase order as a binary response —
+the same contract as the local `…/print` endpoints, so the client's
+print-preview hook frames it like any other document. The company
+session stays server-side; the bytes are resolved through the
+company system's own preview chain
+ */
+
+export function useEpurchasePosPdf<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEpurchasePosPdfQueryOptions(poId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getEpurchasePosPdfSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEpurchasePosPdfQueryKey(poId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epurchasePosPdf>>> = ({ signal }) => epurchasePosPdf(poId,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EpurchasePosPdfSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof epurchasePosPdf>>>
+export type EpurchasePosPdfSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502
+
+
+export function useEpurchasePosPdfSuspense<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params: undefined |  EpurchasePosPdfParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpurchasePosPdfSuspense<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpurchasePosPdfSuspense<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Serve the upstream PDF of one purchase order as a binary response —
+the same contract as the local `…/print` endpoints, so the client's
+print-preview hook frames it like any other document. The company
+session stays server-side; the bytes are resolved through the
+company system's own preview chain
+ */
+
+export function useEpurchasePosPdfSuspense<TData = Awaited<ReturnType<typeof epurchasePosPdf>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse | EpurchasePosPdf502>(
+ poId: string,
+    params?: EpurchasePosPdfParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof epurchasePosPdf>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEpurchasePosPdfSuspenseQueryOptions(poId,params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

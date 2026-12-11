@@ -233,6 +233,51 @@ it('passes page and search to the company system', function () {
     });
 });
 
+it('scopes the company list to the authenticated officer when mine is set', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake(['*getPOList*' => Http::response(epurchasePosPayload())]);
+
+    getEpurchasePos(['mine' => 'true'])->assertOk();
+
+    Http::assertSent(function ($request): bool {
+        // prepareByName is upstream column 6 of poColumnsQuery(). With no
+        // officer search of their own the name also goes to the global
+        // search, for systems that ignore per-column search.
+        return $request['columns[6][search][value]'] === $this->user->name
+            && $request['search[value]'] === $this->user->name;
+    });
+});
+
+it('keeps the officer search alongside the mine filter', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake(['*getPOList*' => Http::response(epurchasePosPayload())]);
+
+    getEpurchasePos(['mine' => 'true', 'search' => 'PO-2026'])->assertOk();
+
+    Http::assertSent(function ($request): bool {
+        return $request['columns[6][search][value]'] === $this->user->name
+            && $request['search[value]'] === 'PO-2026';
+    });
+});
+
+it('leaves the upstream search untouched when mine is not set', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake(['*getPOList*' => Http::response(epurchasePosPayload())]);
+
+    getEpurchasePos()->assertOk();
+
+    Http::assertSent(function ($request): bool {
+        return $request['columns[6][search][value]'] === ''
+            && $request['search[value]'] === '';
+    });
+});
+
+it('rejects a mine flag outside the accepted values', function () {
+    getEpurchasePos(['mine' => 'maybe'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['mine']);
+});
+
 it('refreshes the company session and retries when the upstream rejects it once', function () {
     seedEpurchasePosSession($this->user);
     Http::fake([
@@ -428,4 +473,231 @@ it('returns the lines with a null document when the header lookup is unreachable
         ->assertOk()
         ->assertJsonPath('data.0.id', 14628)
         ->assertJsonPath('meta.document', null);
+});
+
+function epurchasePoPdfPayload(string $url = 'https://sharepoint.example/sites/MJQEBackup/_layouts/15/embed.aspx?uniqueId=bcadfca2&access_token=v1.abc'): array
+{
+    return [
+        'success' => true,
+        'result' => 'success',
+        'msg' => 'Success',
+        'message' => 'Success',
+        'data' => $url,
+    ];
+}
+
+function epurchasePoPdfEmbedPage(): string
+{
+    return '<html><body>{"downloadUrl":"https://sharepoint.example/sites/MJQEBackup/_layouts/15/download.aspx?UniqueId=bcadfca2\\u0026Translate=false\\u0026tempauth=v1.def"}</body></html>';
+}
+
+function epurchasePoPdfBytes(): string
+{
+    return '%PDF-1.4 fake pdf body';
+}
+
+function fakeEpurchasePoPdfChain(array $overrides = []): void
+{
+    Http::fake(array_merge([
+        '*getPOPDF*' => Http::response(epurchasePoPdfPayload()),
+        '*embed.aspx*' => Http::response(epurchasePoPdfEmbedPage()),
+        '*download.aspx*' => Http::response(epurchasePoPdfBytes()),
+    ], $overrides));
+}
+
+function getEpurchasePoPdf(string $poId = '1978', array $query = []): TestResponse
+{
+    return test()->actingAs(test()->user, 'sanctum')
+        ->getJson('/api/v1/epurchase/pos/'.$poId.'/pdf'.(empty($query) ? '' : '?'.http_build_query($query)));
+}
+
+it('requires authentication for the po pdf', function () {
+    $this->getJson('/api/v1/epurchase/pos/1978/pdf')
+        ->assertStatus(401);
+});
+
+it('returns 401 EPurchaseSessionExpired when no company session is cached for the po pdf', function () {
+    $this->actingAs($this->user, 'sanctum')
+        ->getJson('/api/v1/epurchase/pos/1978/pdf')
+        ->assertStatus(401)
+        ->assertJsonPath('error', 'EPurchaseSessionExpired')
+        ->assertJsonPath('statusCode', 401);
+});
+
+it('returns the pdf of a company purchase order', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain();
+
+    $response = getEpurchasePoPdf('1978')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline; filename="po-1978.pdf"');
+
+    expect($response->getContent())->toBe(epurchasePoPdfBytes());
+
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), '/api/po/getPOPDF')
+            && $request->method() === 'GET'
+            && $request->hasHeader('Authorization', 'Bearer company-session-jwt')
+            && $request['id'] === '1978'
+            && $request['all_signature'] === '0'
+            && $request['isRefresh'] === '1';
+    });
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), 'embed.aspx'));
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), 'download.aspx')
+            && str_contains($request->url(), 'tempauth=v1.def');
+    });
+});
+
+it('caches the po pdf bytes per all_signature variant', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain();
+
+    getEpurchasePoPdf('1978')->assertOk();
+    getEpurchasePoPdf('1978')
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'max-age=600, private');
+    getEpurchasePoPdf('1978', ['all_signature' => true])->assertOk();
+
+    // Two upstream chains only: the repeat request for the default PDF is
+    // served from cache, while the all-signature variant gets its own entry.
+    Http::assertSentCount(6);
+});
+
+it('does not cache a failed po pdf response', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*getPOPDF*' => Http::sequence()
+            ->push(['success' => false, 'message' => 'Document not found.'])
+            ->push(epurchasePoPdfPayload()),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+
+    getEpurchasePoPdf('1978')->assertOk();
+
+    // The failed hop (1 request) plus a full retry chain (3 requests).
+    Http::assertSentCount(4);
+});
+
+it('passes all_signature to the company system when requested', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain();
+
+    getEpurchasePoPdf('1978', ['all_signature' => true])->assertOk();
+
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), '/api/po/getPOPDF')
+        && $request['all_signature'] === '1');
+});
+
+it('rejects an all_signature value outside the accepted values', function () {
+    getEpurchasePoPdf('1978', ['all_signature' => 'maybe'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['all_signature']);
+});
+
+it('refreshes the company session and retries the po pdf when the upstream rejects it once', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*getPOPDF*' => Http::sequence()
+            ->push(['message' => 'Unauthenticated.'], 401)
+            ->push(epurchasePoPdfPayload()),
+        '*/default_user_access/refresh*' => Http::response([
+            'access_token' => 'renewed-company-jwt',
+            'token_type' => 'bearer',
+            'expires_in' => 7200,
+        ]),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    expect(app(EPurchaseSessionService::class)->get($this->user->getAuthIdentifier())?->jwt)
+        ->toBe('renewed-company-jwt');
+});
+
+it('returns 502 when the upstream po pdf request is rejected', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*getPOPDF*' => Http::response(['success' => false, 'message' => 'Document not found.']),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the upstream po pdf payload has no url', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*getPOPDF*' => Http::response(['success' => true, 'data' => null]),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the embed page carries no download link', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*embed.aspx*' => Http::response('<html><body>no link</body></html>'),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the embed page is unreachable', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*embed.aspx*' => Http::failedConnection(),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the pdf download is unreachable', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*download.aspx*' => Http::failedConnection(),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the download link answers something other than a pdf', function () {
+    seedEpurchasePosSession($this->user);
+    fakeEpurchasePoPdfChain([
+        '*download.aspx*' => Http::response('<html>not a pdf</html>'),
+    ]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 502 when the company system is unreachable for the po pdf', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake(['*getPOPDF*' => Http::failedConnection()]);
+
+    getEpurchasePoPdf('1978')
+        ->assertStatus(502)
+        ->assertJsonPath('error', 'EPurchaseUnavailable');
+});
+
+it('returns 404 for a non-numeric po id on the pdf route', function () {
+    $this->actingAs($this->user, 'sanctum')
+        ->getJson('/api/v1/epurchase/pos/not-a-number/pdf')
+        ->assertNotFound()
+        ->assertJsonPath('statusCode', 404);
 });

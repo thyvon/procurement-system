@@ -734,6 +734,7 @@
     "description": "Purchase orders from the company e-purchase system.",
     "searchPlaceholder": "Filter by PO number, vendor or purpose...",
     "loadFailed": "Could not load purchase orders.",
+    "myPo": "My PO",
     "columns": {
       "poRefNum": "PO No.",
       "vendorName": "Vendor",
@@ -755,6 +756,7 @@
       "notFound": "Purchase order not found.",
       "header": "Document Details",
       "lines": "Line Items",
+      "previewPdf": "Preview PDF",
       "columns": {
         "currency": "Currency",
         "prRefNum": "PR Number",

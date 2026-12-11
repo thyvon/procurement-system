@@ -4,10 +4,14 @@ import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
-import { ArrowLeft, Pencil } from "lucide-react"
+import { ArrowLeft, FileText, Pencil } from "lucide-react"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { formatDateTime } from "@/lib/utils"
-import { epurchasePosShow } from "@/lib/api/epurchase-po/epurchase-po"
+import {
+  epurchasePosShow,
+  getEpurchasePosPdfUrl,
+} from "@/lib/api/epurchase-po/epurchase-po"
+import { usePrintPreview } from "@/hooks/use-print-preview"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -88,6 +92,7 @@ export function EPurchasePoDetail({
   const tc = useTranslations("epurchasePos.columns")
   const td = useTranslations("epurchasePos.detail")
   const tp = useTranslations("epurchase.period")
+  const print = usePrintPreview()
   const [periodOpen, setPeriodOpen] = useState(false)
   const [lineTarget, setLineTarget] = useState<EPurchasePoLine | null>(null)
 
@@ -173,6 +178,20 @@ export function EPurchasePoDetail({
             ) : null}
           </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            print.open(
+              getEpurchasePosPdfUrl(poId),
+              docHeader?.poRefNum ?? undefined,
+            )
+          }
+          disabled={print.isPending}
+        >
+          <FileText className="mr-2 size-4" />
+          {td("previewPdf")}
+        </Button>
       </div>
 
       <Card>
@@ -404,6 +423,7 @@ export function EPurchasePoDetail({
         </CardContent>
       </Card>
 
+      {print.dialog}
       {periodOpen && (
         <PeriodDialog
           open

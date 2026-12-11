@@ -12,6 +12,10 @@ class IndexEPurchasePosRequest extends FormRequest
     }
 
     /**
+     * `mine` is a string enum rather than `boolean` because query strings
+     * arrive as text and Laravel's boolean rule only accepts real booleans
+     * plus "0"/"1" — never "true"/"false".
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -20,6 +24,7 @@ class IndexEPurchasePosRequest extends FormRequest
             'search' => ['sometimes', 'string', 'max:255'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'mine' => ['sometimes', 'in:true,false,1,0'],
         ];
     }
 }

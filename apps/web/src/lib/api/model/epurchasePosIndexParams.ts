@@ -4,6 +4,7 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
+import type { EpurchasePosIndexMine } from './epurchasePosIndexMine';
 
 export type EpurchasePosIndexParams = {
 /**
@@ -19,4 +20,5 @@ page?: number;
  * @maximum 100
  */
 per_page?: number;
+mine?: EpurchasePosIndexMine;
 };

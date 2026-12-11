@@ -25,6 +25,9 @@ Route::prefix('v1/epurchase')
         Route::get('pos/{poId}', [EPurchasePoController::class, 'show'])
             ->whereNumber('poId')
             ->name('pos.show');
+        Route::get('pos/{poId}/pdf', [EPurchasePoController::class, 'pdf'])
+            ->whereNumber('poId')
+            ->name('pos.pdf');
 
         // Local period ledger: the tracking-list read plus document/line
         // upserts; the upstream ids are the keys, so no company session is

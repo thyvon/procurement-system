@@ -33,6 +33,8 @@ class EPurchaseClient
 
     private const PO_DETAIL_PATH = '/po-viewDetail/viewDetail';
 
+    private const PO_PDF_PATH = '/api/po/getPOPDF';
+
     /**
      * Exchange company credentials for a company session and profile.
      *
@@ -256,20 +258,35 @@ class EPurchaseClient
      * Fetch one page of company purchase orders (DataTables server protocol).
      * Like the PR list this one is a form-encoded POST instead of a GET.
      *
+     * @param  string|null  $preparedBy  when set, scope the page to rows whose
+     *                                   prepareByName matches (the "My PO" filter)
      * @return array{recordsTotal: int, recordsFiltered: int, data: array<int, array<string, mixed>>}
      *
      * @throws EPurchaseSessionExpiredException when the cached session is rejected upstream
      * @throws EPurchaseUnavailableException when the company system is unreachable or malformed
      */
-    public function pos(EPurchaseSession $session, int $start, int $length, string $search = ''): array
+    public function pos(EPurchaseSession $session, int $start, int $length, string $search = '', ?string $preparedBy = null): array
     {
+        $columns = $this->poColumnsQuery();
+
+        if ($preparedBy !== null && $preparedBy !== '') {
+            // prepareByName is column 6 of poColumnsQuery(): a column-scoped
+            // search keeps the match exact. A system that ignores per-column
+            // search still filters on the global one, so while the officer has
+            // no search of their own the name goes there too.
+            $columns['columns[6][search][value]'] = $preparedBy;
+            if ($search === '') {
+                $search = $preparedBy;
+            }
+        }
+
         return $this->dataTablePage(
             $session,
             self::PO_LIST_PATH,
             $start,
             $length,
             $search,
-            $this->poColumnsQuery(),
+            $columns,
             method: 'post',
             orderColumn: 7,
         );
@@ -349,6 +366,135 @@ class EPurchaseClient
         }
 
         return array_values(array_filter($body, fn ($row): bool => is_array($row)));
+    }
+
+    /**
+     * Fetch the PDF of one purchase order as raw bytes.
+     *
+     * Follows the company system's own preview chain in three hops:
+     * getPOPDF resolves a short-lived SharePoint embed link, the embed page
+     * carries a tempauth download link for the file, and that link answers
+     * with the PDF. Only the first hop rides the company session; the
+     * follow-ups authorize with the tokens embedded in the links themselves.
+     *
+     * @throws EPurchaseSessionExpiredException when the cached session is rejected upstream
+     * @throws EPurchaseUnavailableException when any hop fails or answers malformed
+     */
+    public function poPdf(EPurchaseSession $session, int $poId, bool $allSignature = false): string
+    {
+        $embedUrl = $this->poPdfEmbedUrl($session, $poId, $allSignature);
+
+        return $this->downloadPdf($this->poPdfDownloadUrl($embedUrl));
+    }
+
+    /**
+     * Hop 1: ask the company system for the PO's embed link.
+     *
+     * @throws EPurchaseSessionExpiredException when the cached session is rejected upstream
+     * @throws EPurchaseUnavailableException when the company system is unreachable or malformed
+     */
+    private function poPdfEmbedUrl(EPurchaseSession $session, int $poId, bool $allSignature): string
+    {
+        $response = $this->send(
+            $session,
+            fn (PendingRequest $http) => $http->get(self::PO_PDF_PATH, [
+                'all_signature' => $allSignature ? '1' : '0',
+                'id' => (string) $poId,
+                'isRefresh' => '1',
+            ]),
+        );
+
+        if ($response->status() === 401 || $response->status() === 419) {
+            throw new EPurchaseSessionExpiredException('Company session expired. Please log in again.');
+        }
+
+        if (! $response->successful()) {
+            throw new EPurchaseUnavailableException(
+                'E-Purchase PO PDF request failed with status '.$response->status().'.'
+            );
+        }
+
+        $body = $response->json();
+
+        if (! is_array($body)) {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        if (($body['success'] ?? null) === false) {
+            throw new EPurchaseUnavailableException(
+                is_string($body['message'] ?? null) && $body['message'] !== ''
+                    ? $body['message']
+                    : 'E-Purchase rejected the PO PDF request.'
+            );
+        }
+
+        $url = $body['data'] ?? null;
+
+        if (! is_string($url) || $url === '') {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        return $url;
+    }
+
+    /**
+     * Hop 2: read the embed page and pull out its tempauth download link —
+     * the original getPOPDF token is not accepted on the download endpoint.
+     *
+     * @throws EPurchaseUnavailableException when the page fails or carries no download link
+     */
+    private function poPdfDownloadUrl(string $embedUrl): string
+    {
+        $response = $this->send(
+            null,
+            fn (PendingRequest $http) => $http->get($embedUrl),
+        );
+
+        if (! $response->successful()) {
+            throw new EPurchaseUnavailableException(
+                'E-Purchase PO PDF preview page failed with status '.$response->status().'.'
+            );
+        }
+
+        if (! preg_match('/"downloadUrl":"([^"]+)"/', $response->body(), $matches)) {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        // The page serves JSON-escaped HTML; only ampersands need unescaping.
+        $url = str_replace('\u0026', '&', $matches[1]);
+
+        if ($url === '') {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        return $url;
+    }
+
+    /**
+     * Hop 3: stream the file itself from the download link.
+     *
+     * @throws EPurchaseUnavailableException when the download fails or is not a PDF
+     */
+    private function downloadPdf(string $url): string
+    {
+        $response = $this->send(
+            null,
+            fn (PendingRequest $http) => $http->get($url),
+        );
+
+        if (! $response->successful()) {
+            throw new EPurchaseUnavailableException(
+                'E-Purchase PO PDF download failed with status '.$response->status().'.'
+            );
+        }
+
+        $body = $response->body();
+
+        if ($body === '' || ! str_starts_with($body, '%PDF')) {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        return $body;
     }
 
     /**

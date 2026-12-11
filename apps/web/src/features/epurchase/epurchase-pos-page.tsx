@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Eye, MoreHorizontal, Pencil } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil, UserRound } from "lucide-react"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
 import { epurchasePosIndex } from "@/lib/api/epurchase-po/epurchase-po"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
@@ -189,6 +189,7 @@ function useEPurchaseColumns(
 export function EPurchasePosPage() {
   const t = useTranslations("epurchasePos")
   const [search, setSearch] = useState("")
+  const [myPo, setMyPo] = useState(false)
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(20)
   const [periodTarget, setPeriodTarget] = useState<EPurchasePo | null>(null)
@@ -197,11 +198,12 @@ export function EPurchasePosPage() {
   const columns = useEPurchaseColumns(setPeriodTarget)
 
   const query = useQuery({
-    queryKey: ["epurchasePos", debouncedSearch, page, perPage],
+    queryKey: ["epurchasePos", debouncedSearch, myPo, page, perPage],
     queryFn: async (): Promise<EPurchasePosPage> => {
       const response = await epurchasePosIndex(
         {
           search: debouncedSearch || undefined,
+          mine: myPo ? "true" : undefined,
           page: page + 1,
           per_page: perPage,
         },
@@ -247,6 +249,22 @@ export function EPurchasePosPage() {
             setPage(0)
           },
         }}
+        toolbar={
+          <Button
+            type="button"
+            variant={myPo ? "default" : "outline"}
+            size="sm"
+            className="h-8"
+            aria-pressed={myPo}
+            onClick={() => {
+              setMyPo((value) => !value)
+              setPage(0)
+            }}
+          >
+            <UserRound className="mr-1 size-3.5" />
+            {t("myPo")}
+          </Button>
+        }
         serverPagination={{
           page,
           perPage,
