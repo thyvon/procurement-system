@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter, Battambang, Caveat } from "next/font/google";
+import { Geist_Mono, Inter, Caveat } from "next/font/google";
 import localFont from "next/font/local";
 import { getLocale, getMessages } from "next-intl/server";
 import { ThemeProvider } from "@/components/layout/theme-provider";
@@ -14,12 +14,6 @@ const inter = Inter({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-const battambang = Battambang({
-  variable: "--font-battambang",
-  subsets: ["khmer"],
-  weight: ["300", "400", "700", "900"],
 });
 
 const caveat = Caveat({
@@ -50,7 +44,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${inter.variable} ${geistMono.variable} ${battambang.variable} ${caveat.variable} ${twCenMt.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} ${caveat.variable} ${twCenMt.variable} h-full antialiased`}
     >
       <body className="font-sans min-h-full flex flex-col">
         <ThemeProvider>

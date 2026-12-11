@@ -2,6 +2,46 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Battambang is hand-declared (not next/font) because its OS/2 table is v1
+   and has no xHeight, so font-size-adjust cannot normalize it. size-adjust
+   scales the face so Khmer base letters match Inter's cap height (73/64). */
+@font-face {
+  font-family: "Battambang";
+  src: url("../fonts/battambang-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+  size-adjust: 114%;
+}
+@font-face {
+  font-family: "Battambang";
+  src: url("../fonts/battambang-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+  size-adjust: 114%;
+}
+@font-face {
+  font-family: "Battambang";
+  src: url("../fonts/battambang-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+  size-adjust: 114%;
+}
+@font-face {
+  font-family: "Battambang";
+  src: url("../fonts/battambang-900.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+  size-adjust: 114%;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -9,7 +49,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), var(--font-battambang), ui-sans-serif,
     system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-geist-mono), var(--font-battambang);
   --font-heading: var(--font-sans);
   --font-signature: var(--font-caveat);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -51,6 +91,7 @@
 }
 
 :root {
+  --font-battambang: "Battambang";
   --background: oklch(1 0 0);
   --foreground: oklch(0.32 0.01 250);
   --card: oklch(1 0 0);
