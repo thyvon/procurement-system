@@ -70,6 +70,62 @@ export type SourceLinePatch = Partial<
   }
 >;
 
+/**
+ * Reasons that mean the officer emptied a cell on purpose — the clear
+ * button or deleting the text. base-ui also empties the input behind the
+ * scenes (popup close restoring the selected label, Escape, …); those
+ * resets must not touch the line.
+ */
+function isUserClear(eventDetails?: ComboboxNS.Root.ChangeEventDetails) {
+  return (
+    eventDetails?.reason === "clear-press" ||
+    eventDetails?.reason === "input-change"
+  );
+}
+
+/** What emptying a source cell patches: the whole row back to blank. */
+function clearLinePatch(): SourceLinePatch {
+  return {
+    sourceType: null,
+    sourceHeaderId: null,
+    sourceLineId: null,
+    prRef: null,
+    poRef: null,
+    itemCode: null,
+    description: "",
+    uom: "",
+    campus: "",
+    division: "",
+    department: "",
+    location: "",
+    purpose: "",
+    qty: "",
+    unitPrice: "",
+    discount: "",
+  };
+}
+
+/**
+ * What emptying the item code patches: everything the item pick filled,
+ * but the PR/PO link (and its purpose) stays so another item can be
+ * picked on the same document.
+ */
+function clearItemPatch(): SourceLinePatch {
+  return {
+    sourceLineId: null,
+    itemCode: null,
+    description: "",
+    uom: "",
+    campus: "",
+    division: "",
+    department: "",
+    location: "",
+    qty: "",
+    unitPrice: "",
+    discount: "",
+  };
+}
+
 function useDebouncedValue(value: string, delayMs: number): string {
   const [debounced, setDebounced] = useState(value);
 
@@ -171,8 +227,9 @@ type SourceDocCellProps = {
  * ePurchase document list (same cache keys as the list pages). Picking a
  * document links the line (`sourceType` + `sourceHeaderId` + ref) and
  * clears the previous item selection; typing a value that matches no
- * document keeps it as a plain descriptive ref. Emptying the cell unlinks
- * the line when this cell owns the link. The PR cell is read-only while
+ * document keeps it as a plain descriptive ref. Emptying the cell by hand
+ * (clear button or deleting the text) wipes the whole row — its other
+ * values came from the source pick. The PR cell is read-only while
  * the line is PO-linked — a PO line's PR ref comes from the source
  * document (its originating PR), not from officer input.
  */
@@ -253,11 +310,16 @@ export function SourceDocCell({ kind, line, onPatch }: SourceDocCellProps) {
         };
   };
 
-  const handleInputValueChange = (next: unknown) => {
+  const handleInputValueChange = (
+    next: unknown,
+    eventDetails?: ComboboxNS.Root.ChangeEventDetails,
+  ) => {
     const text = String(next ?? "");
     setSearch(text);
     if (text.trim() === "") {
-      onPatch(clearPatch());
+      // An officer-initiated clear wipes the whole row; base-ui's own
+      // input resets (popup close, Escape) only drop the ref/unlink.
+      onPatch(isUserClear(eventDetails) ? clearLinePatch() : clearPatch());
       return;
     }
     onPatch(kind === "pr" ? { prRef: text } : { poRef: text });
@@ -369,6 +431,9 @@ type SourceItemCellProps = {
  * Enabled only while a source document is linked. Picking an item fills
  * the line with the source snapshot exactly like the picker dialog's
  * "Add selected" does; typing edits the descriptive item code only.
+ * Emptying the cell by hand (clear button or deleting the text) wipes the
+ * row's item data but keeps the PR/PO link, so another item can be picked
+ * on the same document.
  */
 export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
   const t = useTranslations("invoices.form");
@@ -435,11 +500,21 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     [options]
   );
 
-  const handleInputValueChange = (next: unknown) => {
+  const handleInputValueChange = (
+    next: unknown,
+    eventDetails?: ComboboxNS.Root.ChangeEventDetails,
+  ) => {
     const text = String(next ?? "");
     setSearch(text);
     if (text.trim() === "") {
-      onPatch({ itemCode: null, sourceLineId: null });
+      // Same as the document cells: an officer-initiated clear wipes the
+      // row's item data, but the PR/PO link stays (base-ui's own input
+      // resets only drop the item link).
+      onPatch(
+        isUserClear(eventDetails)
+          ? clearItemPatch()
+          : { itemCode: null, sourceLineId: null },
+      );
       return;
     }
     onPatch({ itemCode: text });
