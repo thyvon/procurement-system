@@ -11,4 +11,8 @@ export type EpurchasePosShow200Meta = {
   period: EpurchasePosShow200MetaPeriod;
   /** @nullable */
   document: unknown[] | null;
+  /** @nullable */
+  vendor: unknown[] | null;
+  /** @nullable */
+  company: unknown[] | null;
 };

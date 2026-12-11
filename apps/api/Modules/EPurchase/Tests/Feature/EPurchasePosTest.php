@@ -161,6 +161,55 @@ function getEpurchasePoDetail(string $poId = '1277', array $query = []): TestRes
         ->getJson('/api/v1/epurchase/pos/'.$poId.(empty($query) ? '' : '?'.http_build_query($query)));
 }
 
+function epurchasePoCompanyPayload(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'result' => 'success',
+        'msg' => '',
+        'data' => [
+            'id' => 1,
+            'sun_id' => 'ME1',
+            'company_name' => 'MENGLY J. QUACH EDUCATION PLC.',
+            'company_address' => 'No. 11A, Street 402, Phum 2,Tumnob Tuek, Boeng Keng Kang, Phnom Penh,Cambodia.',
+            'company_website' => 'www.aii.edu.kh; www.ais.edu.kh',
+            'company_phone' => '(855) 93 217 217',
+            'company_email' => 'info@mjqeducation.edu.kh',
+            'company_vat' => 'K002-107022842',
+            'is_default_select' => 1,
+            'maker' => 1,
+            'delby' => null,
+            'deleted_at' => null,
+            'created_at' => '2024-05-21T04:31:05.000000Z',
+            'updated_at' => '2024-10-22T03:11:37.000000Z',
+        ],
+    ], $overrides);
+}
+
+function epurchasePoVendorPayload(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'recordsTotal' => 1,
+        'recordsFiltered' => 1,
+        'data' => [
+            [
+                'id' => 55,
+                'code' => 'SUP-00055',
+                'company_name' => 'MANA CONSTRUCTION MATERIAL SALES',
+                'name_en' => 'MANA CONSTRUCTION MATERIAL SALES',
+                'name_kh' => '',
+                'phone' => '012 345 678',
+                'address' => '120 Street 271, Phnom Penh',
+                'email' => 'mana@example.com',
+                'supplier_type' => 'Company',
+                'payment_term' => 'Non-Credit',
+                'is_onboard' => 1,
+                'status' => 1,
+                'vat_percentage' => 10,
+            ],
+        ],
+    ], $overrides);
+}
+
 it('requires authentication', function () {
     $this->getJson('/api/v1/epurchase/pos')
         ->assertStatus(401);
@@ -428,6 +477,8 @@ it('returns the document header alongside the lines when a ref is passed', funct
     Http::fake([
         '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
         '*getPOList*' => Http::response(epurchasePosPayload()),
+        '*suppliers-master-list*' => Http::response(epurchasePoVendorPayload()),
+        '*getCompanyInfo*' => Http::response(epurchasePoCompanyPayload()),
     ]);
 
     getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
@@ -442,12 +493,106 @@ it('returns the document header alongside the lines when a ref is passed', funct
         ->assertJsonPath('meta.document.prepareByName', 'Chanrotha Kiv')
         ->assertJsonPath('meta.document.status', 'Acknowledge')
         ->assertJsonPath('meta.document.purchaseStatus', 'Pending')
-        ->assertJsonPath('meta.document.period', null);
+        ->assertJsonPath('meta.document.period', null)
+        ->assertJsonPath('meta.vendor.name', 'MANA CONSTRUCTION MATERIAL SALES')
+        ->assertJsonPath('meta.vendor.address', '120 Street 271, Phnom Penh')
+        ->assertJsonPath('meta.vendor.phone', '012 345 678')
+        ->assertJsonPath('meta.vendor.email', 'mana@example.com')
+        ->assertJsonPath('meta.vendor.paymentTerm', 'Non-Credit')
+        ->assertJsonPath('meta.company.name', 'MENGLY J. QUACH EDUCATION PLC.')
+        ->assertJsonPath('meta.company.address', 'No. 11A, Street 402, Phum 2,Tumnob Tuek, Boeng Keng Kang, Phnom Penh,Cambodia.')
+        ->assertJsonPath('meta.company.website', 'www.aii.edu.kh; www.ais.edu.kh')
+        ->assertJsonPath('meta.company.phone', '(855) 93 217 217')
+        ->assertJsonPath('meta.company.email', 'info@mjqeducation.edu.kh')
+        ->assertJsonPath('meta.company.vat', 'K002-107022842');
 
     Http::assertSent(function ($request): bool {
         return str_contains($request->url(), '/api/po/getPOList')
             && $request['search[value]'] === 'PO-202608-00124';
     });
+
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), '/suppliers-master-list')
+            && $request['search[value]'] === 'MANA CONSTRUCTION MATERIAL SALES';
+    });
+
+    Http::assertSent(function ($request): bool {
+        return str_contains($request->url(), '/api/po/getCompanyInfo')
+            && $request->method() === 'POST'
+            && $request->hasHeader('Authorization', 'Bearer company-session-jwt')
+            && $request['sun_id'] === 'ME1';
+    });
+});
+
+it('leaves the vendor null when no supplier matches the document vendor name', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::response(epurchasePosPayload()),
+        '*suppliers-master-list*' => Http::response(epurchasePoVendorPayload([
+            'data' => [[
+                'company_name' => 'Someone Else',
+                'name_en' => 'Someone Else',
+                'name_kh' => '',
+            ]],
+        ])),
+        '*getCompanyInfo*' => Http::response(epurchasePoCompanyPayload()),
+    ]);
+
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('meta.document.vendorName', 'MANA CONSTRUCTION MATERIAL SALES')
+        ->assertJsonPath('meta.vendor', null);
+});
+
+it('returns the lines with a null vendor when the supplier lookup fails', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::response(epurchasePosPayload()),
+        '*suppliers-master-list*' => Http::failedConnection(),
+        '*getCompanyInfo*' => Http::response(epurchasePoCompanyPayload()),
+    ]);
+
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('meta.document.poRefNum', 'PO-202608-00124')
+        ->assertJsonPath('meta.vendor', null);
+});
+
+it('returns the lines with a null company when the company info lookup fails', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::response(epurchasePosPayload()),
+        '*suppliers-master-list*' => Http::response(epurchasePoVendorPayload()),
+        '*getCompanyInfo*' => Http::failedConnection(),
+    ]);
+
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('meta.document.poRefNum', 'PO-202608-00124')
+        ->assertJsonPath('meta.company', null);
+});
+
+it('caches the company profile across detail lookups', function () {
+    seedEpurchasePosSession($this->user);
+    Http::fake([
+        '*viewDetail*' => Http::response(epurchasePoDetailPayload()),
+        '*getPOList*' => Http::response(epurchasePosPayload()),
+        '*suppliers-master-list*' => Http::response(epurchasePoVendorPayload()),
+        '*getCompanyInfo*' => Http::response(epurchasePoCompanyPayload()),
+    ]);
+
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('meta.company.name', 'MENGLY J. QUACH EDUCATION PLC.');
+    getEpurchasePoDetail('1283', ['ref' => 'PO-202608-00124'])
+        ->assertOk()
+        ->assertJsonPath('meta.company.name', 'MENGLY J. QUACH EDUCATION PLC.');
+
+    // The company profile is static, so only the first detail pays for it.
+    Http::assertSentCount(7);
 });
 
 it('returns a null document and skips the list lookup when the detail has no ref', function () {

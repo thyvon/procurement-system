@@ -12,9 +12,17 @@ import {
   getEpurchasePosPdfUrl,
 } from "@/lib/api/epurchase-po/epurchase-po"
 import { usePrintPreview } from "@/hooks/use-print-preview"
+import { AppPreloader } from "@/components/layout/app-preloader"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { LineItemsTable } from "@/components/line-items-table"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 import {
   EPurchaseLoginRequired,
   requiresEPurchaseLogin,
@@ -75,9 +83,37 @@ type EPurchasePoHeader = {
   period: EPurchasePeriod | null
 }
 
+type EPurchasePoVendor = {
+  id: number
+  code: string
+  name: string
+  phone: string
+  address: string
+  email: string
+  supplierType: string
+  paymentTerm: string
+  isOnboard: string
+  status: string
+  vatPercentage: string
+}
+
+type EPurchasePoCompany = {
+  name: string
+  address: string
+  website: string
+  phone: string
+  email: string
+  vat: string
+}
+
 type EPurchasePoDetail = {
   data: EPurchasePoLine[]
-  meta?: { period?: EPurchasePeriod | null; document?: EPurchasePoHeader | null }
+  meta?: {
+    period?: EPurchasePeriod | null
+    document?: EPurchasePoHeader | null
+    vendor?: EPurchasePoVendor | null
+    company?: EPurchasePoCompany | null
+  }
 }
 
 export function EPurchasePoDetail({
@@ -113,7 +149,7 @@ export function EPurchasePoDetail({
   })
 
   if (query.isPending) {
-    return null
+    return <AppPreloader />
   }
 
   if (query.isError) {
@@ -139,11 +175,35 @@ export function EPurchasePoDetail({
   const lines = query.data?.data ?? []
   const docPeriod = query.data?.meta?.period ?? null
   const docHeader = query.data?.meta?.document ?? null
+  const vendor = query.data?.meta?.vendor ?? null
+  const company = query.data?.meta?.company ?? null
 
   const money = (value: number | null, currency: string) =>
     value !== null
       ? `${currency ? `${currency} ` : ""}${Number(value).toFixed(2)}`
       : "—"
+
+  const lineNet = (line: EPurchasePoLine) =>
+    (line.qty ?? 0) * (line.unitCost ?? 0) - (line.discount ?? 0)
+  const subtotal = lines.reduce(
+    (sum, line) => sum + (line.qty ?? 0) * (line.unitCost ?? 0),
+    0,
+  )
+  const discountTotal = lines.reduce(
+    (sum, line) => sum + (line.discount ?? 0),
+    0,
+  )
+  const deliveryTotal = lines.reduce(
+    (sum, line) => sum + (line.deliveryFee ?? 0),
+    0,
+  )
+  const vatTotal = lines.reduce(
+    (sum, line) => sum + lineNet(line) * ((line.vat ?? 0) / 100),
+    0,
+  )
+  const currency = docHeader?.currency ?? lines[0]?.currency ?? ""
+  const grandTotal =
+    docHeader?.amount ?? subtotal - discountTotal + vatTotal + deliveryTotal
 
   if (lines.length === 0) {
     return (
@@ -178,247 +238,392 @@ export function EPurchasePoDetail({
             ) : null}
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            print.open(
-              getEpurchasePosPdfUrl(poId),
-              docHeader?.poRefNum ?? undefined,
-            )
-          }
-          disabled={print.isPending}
-        >
-          <FileText className="mr-2 size-4" />
-          {td("previewPdf")}
-        </Button>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle>{td("header")}</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => setPeriodOpen(true)}>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPeriodOpen(true)}
+          >
             <Pencil className="mr-2 size-4" />
             {tp("edit")}
           </Button>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {docHeader !== null && (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
-              <div className="space-y-3">
-                <MetaRow
-                  label={tc("poRefNum")}
-                  value={
-                    <span className="font-mono">
-                      {docHeader.poRefNum || "—"}
-                    </span>
-                  }
-                />
-                <MetaRow
-                  label={tc("vendorName")}
-                  value={docHeader.vendorName || "—"}
-                />
-                <MetaRow
-                  label={tc("purpose")}
-                  value={docHeader.purpose || "—"}
-                />
-                <MetaRow
-                  label={tc("amount")}
-                  value={money(docHeader.amount, docHeader.currency)}
-                />
-              </div>
-              <div className="space-y-3">
-                <MetaRow
-                  label={tc("prepareByName")}
-                  value={docHeader.prepareByName || "—"}
-                />
-                <MetaRow
-                  label={tc("createdAt")}
-                  value={formatDateTime(docHeader.createdAt)}
-                />
-                <MetaRow
-                  label={tc("status")}
-                  value={docHeader.status || "—"}
-                />
-                <MetaRow
-                  label={tc("purchaseStatus")}
-                  value={docHeader.purchaseStatus || "—"}
-                />
-              </div>
-            </div>
-          )}
-          <MetaRow
-            label={tp("title")}
-            value={
-              <span className="font-mono text-sm">{formatPeriod(docPeriod)}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              print.open(
+                getEpurchasePosPdfUrl(poId),
+                docHeader?.poRefNum ?? undefined,
+              )
             }
-          />
-        </CardContent>
-      </Card>
+            disabled={print.isPending}
+          >
+            <FileText className="mr-2 size-4" />
+            {td("previewPdf")}
+          </Button>
+        </div>
+      </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>{td("lines")}</CardTitle>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <CardTitle>{td("title")}</CardTitle>
+          <div className="space-y-1 text-right text-sm">
+            <p>
+              <span className="text-muted-foreground">{tc("poRefNum")}: </span>
+              <span className="font-mono">{docHeader?.poRefNum || "—"}</span>
+            </p>
+          </div>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/60">
-                <tr>
-                  <th className="min-w-[160px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.prRefNum")}
-                  </th>
-                  <th className="min-w-[120px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.itemCode")}
-                  </th>
-                  <th className="min-w-[260px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.description")}
-                  </th>
-                  <th className="min-w-[80px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.qty")}
-                  </th>
-                  <th className="min-w-[80px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.unit")}
-                  </th>
-                  <th className="min-w-[90px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.campusCode")}
-                  </th>
-                  <th className="min-w-[100px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.divisionCode")}
-                  </th>
-                  <th className="min-w-[110px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.departmentCode")}
-                  </th>
-                  <th className="min-w-[110px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.location")}
-                  </th>
-                  <th className="min-w-[110px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.unitCost")}
-                  </th>
-                  <th className="min-w-[120px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.deliveryFee")}
-                  </th>
-                  <th className="min-w-[100px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.discount")}
-                  </th>
-                  <th className="min-w-[80px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.vat")}
-                  </th>
-                  <th className="min-w-[120px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.usdAmount")}
-                  </th>
-                  <th className="min-w-[115px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.purchaseQty")}
-                  </th>
-                  <th className="min-w-[115px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.cancelQty")}
-                  </th>
-                  <th className="min-w-[115px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.pendingQty")}
-                  </th>
-                  <th className="min-w-[100px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.status")}
-                  </th>
-                  <th className="min-w-[90px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.currency")}
-                  </th>
-                  <th className="min-w-[180px] px-3 py-2 text-left text-xs font-medium text-muted-foreground">
-                    {td("columns.period")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line) => (
-                  <tr key={line.id} className="border-t border-border">
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              <h2 className="text-center text-sm font-medium text-muted-foreground">
+                {td("supplier")}
+              </h2>
+              <Separator />
+              <MetaRow
+                label={tc("vendorName")}
+                value={docHeader?.vendorName || "—"}
+              />
+              {vendor !== null && (
+                <>
+                  <MetaRow
+                    label={td("address")}
+                    value={vendor.address || "—"}
+                  />
+                  <MetaRow label={td("phone")} value={vendor.phone || "—"} />
+                  <MetaRow
+                    label={td("paymentTerm")}
+                    value={vendor.paymentTerm || "—"}
+                  />
+                </>
+              )}
+            </div>
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              <h2 className="text-center text-sm font-medium text-muted-foreground">
+                {td("shipTo")}
+              </h2>
+              <Separator />
+              <MetaRow label={td("name")} value={company?.name || "—"} />
+              <MetaRow
+                label={td("address")}
+                value={company?.address || "—"}
+              />
+              <MetaRow
+                label={td("website")}
+                value={company?.website || "—"}
+              />
+              <MetaRow label={td("vat")} value={company?.vat || "—"} />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+            <MetaRow
+              label={tc("prepareByName")}
+              value={docHeader?.prepareByName || "—"}
+            />
+            <MetaRow
+              label={tc("status")}
+              value={docHeader?.status || "—"}
+            />
+            <MetaRow
+              label={tc("purchaseStatus")}
+              value={docHeader?.purchaseStatus || "—"}
+            />
+            <MetaRow
+              label={tc("createdAt")}
+              value={
+                docHeader !== null ? formatDateTime(docHeader.createdAt) : "—"
+              }
+            />
+            <MetaRow
+              label={tc("purpose")}
+              value={docHeader?.purpose || "—"}
+            />
+            <MetaRow
+              label={tp("title")}
+              value={
+                <span className="font-mono text-sm">
+                  {formatPeriod(docPeriod)}
+                </span>
+              }
+            />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {td("lines")}
+            </h2>
+            <LineItemsTable
+              columns={[
+                {
+                  key: "no",
+                  label: td("columns.no"),
+                  width: "w-10",
+                  cell: (_line, index) => (
+                    <span className="flex h-6 items-center text-muted-foreground">
+                      {index + 1}
+                    </span>
+                  ),
+                },
+                {
+                  key: "prRefNum",
+                  label: td("columns.prRefNum"),
+                  width: "w-40",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.prRefNum || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+                    </span>
+                  ),
+                },
+                {
+                  key: "itemCode",
+                  label: td("columns.itemCode"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.itemCode || "—"}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="whitespace-normal break-words">
+                    </span>
+                  ),
+                },
+                {
+                  key: "description",
+                  label: td("columns.description"),
+                  minWidth: 260,
+                  cell: (line) => (
+                    <span className="block min-w-0">
+                      <span
+                        className="block truncate"
+                        title={line.description}
+                      >
                         {line.description || "—"}
                       </span>
                       {line.description2 ? (
-                        <span className="block whitespace-normal break-words text-xs text-muted-foreground">
+                        <span
+                          className="block truncate text-[11px] text-muted-foreground"
+                          title={line.description2}
+                        >
                           {line.description2}
                         </span>
                       ) : null}
                       {line.poDescription ? (
-                        <span className="block whitespace-pre-line break-words text-xs text-muted-foreground">
+                        <span className="block whitespace-pre-line text-[11px] text-muted-foreground">
                           {line.poDescription}
                         </span>
                       ) : null}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
-                      {line.qty ?? "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      {line.unit || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    </span>
+                  ),
+                },
+                {
+                  key: "campusCode",
+                  label: td("columns.campusCode"),
+                  width: "w-20",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
                       {line.campusCode || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    </span>
+                  ),
+                },
+                {
+                  key: "divisionCode",
+                  label: td("columns.divisionCode"),
+                  width: "w-25",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
                       {line.divisionCode || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    </span>
+                  ),
+                },
+                {
+                  key: "departmentCode",
+                  label: td("columns.departmentCode"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
                       {line.departmentCode || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    </span>
+                  ),
+                },
+                {
+                  key: "location",
+                  label: td("columns.location"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
                       {line.location || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "qty",
+                  label: td("columns.qty"),
+                  width: "w-20",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
+                      {line.qty ?? "—"}
+                    </span>
+                  ),
+                },
+                {
+                  key: "unit",
+                  label: td("columns.unit"),
+                  width: "w-20",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
+                      {line.unit || "—"}
+                    </span>
+                  ),
+                },
+                {
+                  key: "unitCost",
+                  label: td("columns.unitCost"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {money(line.unitCost, line.currency)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "deliveryFee",
+                  label: td("columns.deliveryFee"),
+                  width: "w-32",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {money(line.deliveryFee, line.currency)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "discount",
+                  label: td("columns.discount"),
+                  width: "w-25",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {money(line.discount, line.currency)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "vat",
+                  label: td("columns.vat"),
+                  width: "w-20",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.vat !== null ? `${line.vat}%` : "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "usdAmount",
+                  label: td("columns.usdAmount"),
+                  width: "w-32",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {money(line.usdAmount, line.currency)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "purchaseQty",
+                  label: td("columns.purchaseQty"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.purchaseQty ?? "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "cancelQty",
+                  label: td("columns.cancelQty"),
+                  width: "w-32",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.cancelQty ?? "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono">
+                    </span>
+                  ),
+                },
+                {
+                  key: "pendingQty",
+                  label: td("columns.pendingQty"),
+                  width: "w-28",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center font-mono">
                       {line.pendingQty ?? "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    </span>
+                  ),
+                },
+                {
+                  key: "status",
+                  label: td("columns.status"),
+                  width: "w-25",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center">
                       {line.status || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      {line.currency || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs">
-                          {formatPeriod(line.period)}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          aria-label={tp("editLine")}
-                          onClick={() => setLineTarget(line)}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  ),
+                },
+                {
+                  key: "period",
+                  label: td("columns.period"),
+                  width: "w-45",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center justify-between gap-2">
+                      <span className="font-mono">
+                        {formatPeriod(line.period)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-6"
+                        aria-label={tp("editLine")}
+                        onClick={() => setLineTarget(line)}
+                      >
+                        <Pencil className="size-3" />
+                      </Button>
+                    </span>
+                  ),
+                },
+              ]}
+              rows={lines}
+              rowKey={(line) => String(line.id)}
+              summary={[
+                {
+                  key: "subtotal",
+                  label: td("summary.subtotal"),
+                  value: money(subtotal, currency),
+                },
+                ...(discountTotal > 0
+                  ? [
+                      {
+                        key: "discount",
+                        label: td("summary.discount"),
+                        value: money(discountTotal, currency),
+                      },
+                    ]
+                  : []),
+                {
+                  key: "vat",
+                  label: td("summary.vat"),
+                  value: money(vatTotal, currency),
+                },
+                ...(deliveryTotal > 0
+                  ? [
+                      {
+                        key: "delivery",
+                        label: td("summary.delivery"),
+                        value: money(deliveryTotal, currency),
+                      },
+                    ]
+                  : []),
+                {
+                  key: "grandTotal",
+                  label: td("summary.grandTotal"),
+                  value: money(grandTotal, currency),
+                  strong: true,
+                },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>

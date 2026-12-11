@@ -4,16 +4,20 @@ namespace Modules\EPurchase\Http\Controllers;
 
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Modules\EPurchase\Http\Requests\IndexEPurchasePosRequest;
 use Modules\EPurchase\Http\Requests\ShowEPurchasePoPdfRequest;
 use Modules\EPurchase\Http\Requests\ShowEPurchasePoRequest;
+use Modules\EPurchase\Http\Resources\EPurchaseCompanyResource;
 use Modules\EPurchase\Http\Resources\EPurchasePoLineResource;
 use Modules\EPurchase\Http\Resources\EPurchasePoResource;
+use Modules\EPurchase\Http\Resources\EPurchaseSupplierResource;
 use Modules\EPurchase\Models\EPurchasePeriodLedger;
 use Modules\EPurchase\Services\EPurchaseSession;
 use Modules\EPurchase\Services\EPurchaseSessionExpiredException;
 use Modules\EPurchase\Services\EPurchaseUnavailableException;
+use Modules\EPurchase\Services\SupplierName;
 use Symfony\Component\HttpFoundation\Response;
 
 class EPurchasePoController extends EPurchaseProxyController
@@ -25,6 +29,13 @@ class EPurchasePoController extends EPurchaseProxyController
      * chain (mirrors ApprovalDocumentPrinter's print-sheet TTL).
      */
     private const PDF_CACHE_TTL_MINUTES = 10;
+
+    /**
+     * Lifetime of the cached buying-company profile. The company changes
+     * its address or contacts rarely, so this runs long — every PO detail
+     * would otherwise pay one extra upstream round trip for static data.
+     */
+    private const COMPANY_CACHE_TTL_MINUTES = 60;
 
     /**
      * Read-only proxy of the upstream purchase order list (server-side
@@ -67,8 +78,11 @@ class EPurchasePoController extends EPurchaseProxyController
      * Read-only proxy of one upstream purchase order's line items, with the
      * local period ledger overlaid (line periods on `data.*`, the document
      * period in `meta.period`). When the client passes the `ref` it linked
-     * the detail with, `meta.document` carries the upstream header row;
-     * otherwise — or when the list lookup fails — it is null.
+     * the detail with, `meta.document` carries the upstream header row,
+     * `meta.vendor` the supplier record behind its vendor name, and
+     * `meta.company` the buying company's profile (the printed PO's "Ship
+     * To" block); otherwise — or when the corresponding lookup fails — they
+     * are null.
      * The route constrains {poId} to numbers (a non-numeric id is a 404,
      * mirroring how model binding rejects unknown record ids).
      */
@@ -100,6 +114,14 @@ class EPurchasePoController extends EPurchaseProxyController
             fn (EPurchaseSession $session): array => $this->client->pos($session, 0, 10, $ref),
         );
 
+        $vendor = $document !== null
+            ? $this->vendorFromSupplierList($request, (string) ($document['vendorName'] ?? ''))
+            : null;
+
+        $company = $document !== null
+            ? $this->companyFromUpstream($request)
+            : null;
+
         return ApiResponse::success(
             EPurchasePoLineResource::collection($rows)->resolve($request),
             200,
@@ -108,8 +130,107 @@ class EPurchasePoController extends EPurchaseProxyController
                 'document' => $document !== null
                     ? (new EPurchasePoResource($document))->resolve($request)
                     : null,
+                'vendor' => $vendor !== null
+                    ? (new EPurchaseSupplierResource($vendor))->resolve($request)
+                    : null,
+                'company' => $company !== null
+                    ? (new EPurchaseCompanyResource($company))->resolve($request)
+                    : null,
             ],
         );
+    }
+
+    /**
+     * Resolve the buying company's profile for a detail header (the PDF's
+     * "Ship To" block). Static upstream data, so the resolved payload is
+     * cached for COMPANY_CACHE_TTL_MINUTES; a failure leaves it null and
+     * the detail keeps answering, mirroring documentFromList().
+     *
+     * @return array<string, mixed>|null the raw upstream company row
+     */
+    private function companyFromUpstream(Request $request): ?array
+    {
+        try {
+            return Cache::remember(
+                'epurchase:company',
+                now()->addMinutes(self::COMPANY_CACHE_TTL_MINUTES),
+                fn (): array => $this->withSessionRefresh(
+                    $request,
+                    fn (EPurchaseSession $session): array => $this->client->companyInfo($session)
+                )
+            );
+        } catch (EPurchaseSessionExpiredException) {
+            // The lines and header just succeeded on this session; a
+            // rejection here only costs the company block.
+            return null;
+        } catch (EPurchaseUnavailableException $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    /**
+     * Resolve the supplier record behind a PO header's vendor name.
+     *
+     * The upstream PO row carries only the name, so the address, phone,
+     * email and payment term come from a suppliers-list search on it. Best
+     * effort by contract — a miss or an upstream failure leaves the vendor
+     * null and the detail keeps answering, mirroring documentFromList().
+     *
+     * @return array<string, mixed>|null the raw upstream supplier row
+     */
+    private function vendorFromSupplierList(Request $request, string $vendorName): ?array
+    {
+        if (trim($vendorName) === '') {
+            return null;
+        }
+
+        try {
+            /** @var array{recordsTotal: int, recordsFiltered: int, data: array<int, array<string, mixed>>} $result */
+            $result = $this->withSessionRefresh(
+                $request,
+                fn (EPurchaseSession $session): array => $this->client->suppliers($session, 0, 10, $vendorName)
+            );
+        } catch (EPurchaseSessionExpiredException) {
+            // The lines and header just succeeded on this session; a
+            // rejection here only costs the vendor details.
+            return null;
+        } catch (EPurchaseUnavailableException $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        return collect($result['data'])->first(
+            fn (array $row): bool => $this->supplierMatches($row, $vendorName)
+        );
+    }
+
+    /**
+     * Whether an upstream supplier row is the PO's vendor: an exact,
+     * case-insensitive match on the company name or the resolved display
+     * name. The DataTables search behind it is fuzzy, so anything short of
+     * an exact name counts as no match rather than a guess.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function supplierMatches(array $row, string $vendorName): bool
+    {
+        $wanted = mb_strtolower(trim($vendorName));
+
+        $candidates = [
+            (string) ($row['company_name'] ?? ''),
+            SupplierName::resolve($row),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (mb_strtolower(trim($candidate)) === $wanted) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

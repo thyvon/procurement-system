@@ -754,11 +754,18 @@
       "title": "Purchase Order",
       "back": "Back to PO list",
       "notFound": "Purchase order not found.",
-      "header": "Document Details",
       "lines": "Line Items",
       "previewPdf": "Preview PDF",
+      "address": "Address",
+      "phone": "Phone",
+      "paymentTerm": "Payment Term",
+      "supplier": "Supplier",
+      "shipTo": "Ship To",
+      "name": "Name",
+      "website": "Website",
+      "vat": "VAT No.",
       "columns": {
-        "currency": "Currency",
+        "no": "No.",
         "prRefNum": "PR Number",
         "itemCode": "Item code",
         "description": "Description",
@@ -778,6 +785,13 @@
         "pendingQty": "Pending Qty",
         "status": "Status",
         "period": "Period"
+      },
+      "summary": {
+        "subtotal": "SUBTOTAL",
+        "discount": "DISCOUNT",
+        "vat": "VAT",
+        "delivery": "DELIVERY",
+        "grandTotal": "GRAND TOTAL"
       }
     }
   },

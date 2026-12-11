@@ -304,8 +304,11 @@ export const getEpurchasePosShowUrl = (poId: string,
  * @summary Read-only proxy of one upstream purchase order's line items, with the
 local period ledger overlaid (line periods on `data.*`, the document
 period in `meta.period`). When the client passes the `ref` it linked
-the detail with, `meta.document` carries the upstream header row;
-otherwise — or when the list lookup fails — it is null.
+the detail with, `meta.document` carries the upstream header row,
+`meta.vendor` the supplier record behind its vendor name, and
+`meta.company` the buying company's profile (the printed PO's "Ship
+     * To" block); otherwise — or when the corresponding lookup fails — they
+are null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
@@ -394,8 +397,11 @@ export function useEpurchasePosShow<TData = Awaited<ReturnType<typeof epurchaseP
  * @summary Read-only proxy of one upstream purchase order's line items, with the
 local period ledger overlaid (line periods on `data.*`, the document
 period in `meta.period`). When the client passes the `ref` it linked
-the detail with, `meta.document` carries the upstream header row;
-otherwise — or when the list lookup fails — it is null.
+the detail with, `meta.document` carries the upstream header row,
+`meta.vendor` the supplier record behind its vendor name, and
+`meta.company` the buying company's profile (the printed PO's "Ship
+     * To" block); otherwise — or when the corresponding lookup fails — they
+are null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
@@ -460,8 +466,11 @@ export function useEpurchasePosShowSuspense<TData = Awaited<ReturnType<typeof ep
  * @summary Read-only proxy of one upstream purchase order's line items, with the
 local period ledger overlaid (line periods on `data.*`, the document
 period in `meta.period`). When the client passes the `ref` it linked
-the detail with, `meta.document` carries the upstream header row;
-otherwise — or when the list lookup fails — it is null.
+the detail with, `meta.document` carries the upstream header row,
+`meta.vendor` the supplier record behind its vendor name, and
+`meta.company` the buying company's profile (the printed PO's "Ship
+     * To" block); otherwise — or when the corresponding lookup fails — they
+are null.
 The route constrains {poId} to numbers (a non-numeric id is a 404,
 mirroring how model binding rejects unknown record ids)
  */
@@ -530,6 +539,11 @@ export const getEpurchasePosPdfUrl = (poId: string,
 }
 
 /**
+ * Resolved bytes are cached per PO and all_signature variant for
+ * PDF_CACHE_TTL_MINUTES — failures propagate uncached, so a transient
+ * 502 never sticks — and the response carries a matching private
+ * Cache-Control so a repeat preview in the same browser needs no
+ * request at all.
  * @summary Serve the upstream PDF of one purchase order as a binary response —
 the same contract as the local `…/print` endpoints, so the client's
 print-preview hook frames it like any other document. The company

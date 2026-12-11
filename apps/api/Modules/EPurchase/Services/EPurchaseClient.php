@@ -35,6 +35,15 @@ class EPurchaseClient
 
     private const PO_PDF_PATH = '/api/po/getPOPDF';
 
+    private const COMPANY_INFO_PATH = '/api/po/getCompanyInfo';
+
+    /**
+     * Company identifier the upstream company-info endpoint keys on. Fixed
+     * for every deployment of this integration — the same value its own
+     * frontend posts.
+     */
+    private const COMPANY_SUN_ID = 'ME1';
+
     /**
      * Exchange company credentials for a company session and profile.
      *
@@ -366,6 +375,57 @@ class EPurchaseClient
         }
 
         return array_values(array_filter($body, fn ($row): bool => is_array($row)));
+    }
+
+    /**
+     * Fetch the buying company's profile (name, address, contact, VAT) —
+     * the "Ship To" block of the printed PO.
+     *
+     * @return array<string, mixed> the raw `data` payload of the response
+     *
+     * @throws EPurchaseSessionExpiredException when the cached session is rejected upstream
+     * @throws EPurchaseUnavailableException when the company system is unreachable or malformed
+     */
+    public function companyInfo(EPurchaseSession $session): array
+    {
+        $response = $this->send(
+            $session,
+            fn (PendingRequest $http) => $http->post(self::COMPANY_INFO_PATH, [
+                'sun_id' => self::COMPANY_SUN_ID,
+            ]),
+        );
+
+        if ($response->status() === 401 || $response->status() === 419) {
+            throw new EPurchaseSessionExpiredException('Company session expired. Please log in again.');
+        }
+
+        if (! $response->successful()) {
+            throw new EPurchaseUnavailableException(
+                'E-Purchase company info request failed with status '.$response->status().'.'
+            );
+        }
+
+        $body = $response->json();
+
+        if (! is_array($body)) {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        if (($body['result'] ?? null) !== 'success') {
+            throw new EPurchaseUnavailableException(
+                is_string($body['msg'] ?? null) && $body['msg'] !== ''
+                    ? $body['msg']
+                    : 'E-Purchase rejected the company info request.'
+            );
+        }
+
+        $data = $body['data'] ?? null;
+
+        if (! is_array($data)) {
+            throw new EPurchaseUnavailableException('E-Purchase returned an unexpected response.');
+        }
+
+        return $data;
     }
 
     /**

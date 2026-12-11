@@ -301,6 +301,69 @@ it('reports the company system as unavailable when the refresh cannot connect', 
         ->toThrow(EPurchaseUnavailableException::class);
 });
 
+function epurchaseCompanyInfoPayload(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'result' => 'success',
+        'msg' => '',
+        'data' => [
+            'id' => 1,
+            'sun_id' => 'ME1',
+            'company_name' => 'MENGLY J. QUACH EDUCATION PLC.',
+            'company_address' => 'No. 11A, Street 402, Phnom Penh,Cambodia.',
+            'company_website' => 'www.aii.edu.kh',
+            'company_phone' => '(855) 93 217 217',
+            'company_email' => 'info@mjqeducation.edu.kh',
+            'company_vat' => 'K002-107022842',
+        ],
+    ], $overrides);
+}
+
+it('posts the sun_id to the company info endpoint with session headers', function () {
+    Http::fake(['*getCompanyInfo*' => Http::response(epurchaseCompanyInfoPayload())]);
+
+    $result = app(EPurchaseClient::class)->companyInfo(epurchaseMyInfoSession());
+
+    expect($result['company_name'])->toBe('MENGLY J. QUACH EDUCATION PLC.')
+        ->and($result['company_vat'])->toBe('K002-107022842');
+
+    Http::assertSent(function (Request $request): bool {
+        return str_contains($request->url(), '/api/po/getCompanyInfo')
+            && $request->method() === 'POST'
+            && $request->hasHeader('Authorization', 'Bearer company-session-jwt')
+            && $request->hasHeader('Cookie', 'laravel_session=abc')
+            && $request['sun_id'] === 'ME1';
+    });
+});
+
+it('throws session expired when the company info returns 401', function () {
+    Http::fake(['*getCompanyInfo*' => Http::response(['message' => 'Unauthenticated.'], 401)]);
+
+    expect(fn () => app(EPurchaseClient::class)->companyInfo(epurchaseMyInfoSession()))
+        ->toThrow(EPurchaseSessionExpiredException::class);
+});
+
+it('reports the company system as unavailable when the company info result is not success', function () {
+    Http::fake(['*getCompanyInfo*' => Http::response(['result' => 'failed', 'msg' => 'No company'])]);
+
+    expect(fn () => app(EPurchaseClient::class)->companyInfo(epurchaseMyInfoSession()))
+        ->toThrow(EPurchaseUnavailableException::class);
+});
+
+it('reports the company system as unavailable when the company info data is not an object', function () {
+    Http::fake(['*getCompanyInfo*' => Http::response(['result' => 'success', 'data' => null])]);
+
+    expect(fn () => app(EPurchaseClient::class)->companyInfo(epurchaseMyInfoSession()))
+        ->toThrow(EPurchaseUnavailableException::class);
+});
+
+it('reports the company system as unavailable when the company info is unreachable', function () {
+    Http::fake(['*getCompanyInfo*' => Http::failedConnection()]);
+
+    expect(fn () => app(EPurchaseClient::class)->companyInfo(epurchaseMyInfoSession()))
+        ->toThrow(EPurchaseUnavailableException::class);
+});
+
 it('posts the PR list payload to the company system with session headers', function () {
     Http::fake(['*getRequestList*' => Http::response([
         'draw' => '1',
