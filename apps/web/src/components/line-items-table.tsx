@@ -99,6 +99,8 @@ export interface LineItemsTableProps<T> {
   footerLeading?: ReactNode;
   /** Per-instance min-width budget in px; defaults to the computed column budget. */
   minWidth?: number;
+  /** Per-instance header overrides appended to `headCell` (twMerge-resolved). */
+  headClassName?: string;
 }
 
 /**
@@ -121,6 +123,7 @@ export function LineItemsTable<T>({
   summary,
   footerLeading,
   minWidth,
+  headClassName,
 }: LineItemsTableProps<T>) {
   const hasActions = Boolean(actions) || Boolean(onRemove);
   const canRemove = !disabled && rows.length > minRows;
@@ -258,17 +261,17 @@ export function LineItemsTable<T>({
           </colgroup>
           <thead className="sticky top-0 z-10 bg-card">
             <tr>
-              {showIndex ? <th className={headCell} /> : null}
+              {showIndex ? <th className={cn(headCell, headClassName)} /> : null}
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={cn(headCell, ALIGN_CLASS[column.align ?? "left"])}
+                  className={cn(headCell, ALIGN_CLASS[column.align ?? "left"], headClassName)}
                 >
                   {column.label} {column.required ? <RequiredMark /> : null}
                 </th>
               ))}
               {hasActions ? (
-                <th className={cn(headCell, "text-center")}>{actionsLabel}</th>
+                <th className={cn(headCell, "text-center", headClassName)}>{actionsLabel}</th>
               ) : null}
             </tr>
           </thead>

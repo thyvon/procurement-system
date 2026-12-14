@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import {
   Card,
-  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -431,14 +430,6 @@ export function EvaluationForm({ onBack, evaluationId }: EvaluationFormProps) {
         <Card size="sm" className="min-w-0 text-xs">
           <CardHeader>
             <CardTitle className="text-xs">{tf("title")}</CardTitle>
-            <CardAction>
-              {value.quotations.length < 3 && (
-                <Button type="button" onClick={addQuotation}>
-                  <Plus className="mr-1.5 size-3.5" />
-                  {tf("addQuotation")}
-                </Button>
-              )}
-            </CardAction>
           </CardHeader>
           <CardContent className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border pb-3">
@@ -483,6 +474,16 @@ export function EvaluationForm({ onBack, evaluationId }: EvaluationFormProps) {
                   </span>
                 ) : null}
               </div>
+              {value.quotations.length < 3 && (
+                <Button
+                  type="button"
+                  onClick={addQuotation}
+                  className="ml-auto"
+                >
+                  <Plus className="mr-1.5 size-3.5" />
+                  {tf("addQuotation")}
+                </Button>
+              )}
             </div>
 
             <EvaluationMatrix

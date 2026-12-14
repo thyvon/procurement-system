@@ -9,7 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RequiredMark } from "@/components/required-mark";
-import { bodyCell, headCell } from "@/components/line-items-table";
+import {
+  bodyCell,
+  cellInputClass,
+  cellInputRightClass,
+  headCell,
+} from "@/components/line-items-table";
 import { formatMoney } from "@/lib/utils";
 import type { EvaluationResource } from "@/lib/api/model/evaluationResource";
 import { ItemPicker, type CatalogItem } from "./item-picker";
@@ -475,6 +480,7 @@ export function EvaluationMatrix({
                         placeholder={t("supplierPlaceholder")}
                         emptyMessage={t("selectSupplier")}
                         ariaLabel={`${t("quotation", { n: quoteLabel(index) })} ${t("supplierName")}`}
+                        className={`${cellInputClass} border`}
                       />
                     </div>
 
@@ -489,7 +495,7 @@ export function EvaluationMatrix({
                         }
                         placeholder={t("addressPlaceholder")}
                         rows={2}
-                        className="min-h-10 resize-none border-0 bg-background px-1.5 font-normal text-xs shadow-none placeholder:text-xs md:text-xs"
+                        className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] font-normal text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                         aria-label={`${t("quotation", { n: quoteLabel(index) })} ${t("address")}`}
                       />
                     </div>
@@ -504,7 +510,7 @@ export function EvaluationMatrix({
                           patchQuotation(index, { phone: e.target.value })
                         }
                         placeholder={t("phonePlaceholder")}
-                        className="h-7 border-0 bg-background px-1.5 font-normal text-xs shadow-none placeholder:text-xs md:text-xs"
+                        className={`${cellInputClass} font-normal`}
                         aria-label={`${t("quotation", { n: quoteLabel(index) })} ${t("phone")}`}
                       />
                     </div>
@@ -565,7 +571,7 @@ export function EvaluationMatrix({
                     onChange={(e) => patchItem(item.uid, { description: e.target.value })}
                     placeholder={t("descriptionPlaceholder")}
                     rows={3}
-                    className="min-h-[56px] resize-none border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                    className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                   />
                 </td>
                 <td className={bodyCell}>
@@ -574,7 +580,7 @@ export function EvaluationMatrix({
                       onChange={(e) => patchItem(item.uid, { qty: e.target.value })}
                       placeholder={t("qtyPlaceholder")}
                       inputMode="decimal"
-                      className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
+                      className={cellInputRightClass}
                     />
                 </td>
                 <td className={bodyCell}>
@@ -582,7 +588,7 @@ export function EvaluationMatrix({
                       value={item.uom}
                       onChange={(e) => patchItem(item.uid, { uom: e.target.value })}
                       placeholder={t("uomPlaceholder")}
-                      className="h-7 border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                      className={cellInputClass}
                     />
                 </td>
                 {quotations.map((panel, qIndex) => {
@@ -590,7 +596,7 @@ export function EvaluationMatrix({
                   return (
                     <Fragment key={`item-${item.uid}-q-${qIndex}`}>
                       <td className={bodyCell}>
-                        <div className="flex h-7 items-center justify-center">
+                        <div className="flex h-8 items-center justify-center">
                           <Checkbox
                             checked={pricing.selected}
                             onCheckedChange={(checked) =>
@@ -609,7 +615,7 @@ export function EvaluationMatrix({
                             patchPricing(qIndex, item.uid, { brand: e.target.value })
                           }
                           placeholder={t("brandPlaceholder")}
-                          className="h-7 border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                          className={cellInputClass}
                         />
                       </td>
                       <td className={bodyCell}>
@@ -620,11 +626,11 @@ export function EvaluationMatrix({
                           }
                           placeholder={t("unitCostPlaceholder")}
                           inputMode="decimal"
-                          className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
+                          className={cellInputRightClass}
                         />
                       </td>
                       <td className={bodyCell}>
-                        <div className="flex h-7 items-center justify-end text-xs tabular-nums">
+                        <div className="flex h-8 items-center justify-end text-xs tabular-nums">
                           {Number.isFinite(Number.parseFloat(pricing.unitCost))
                             ? formatMoney(lineTotal(item, pricing), currency)
                             : "—"}
@@ -667,7 +673,7 @@ export function EvaluationMatrix({
                     return (
                       <td key={`${key}-${qIndex}`} className={bodyCell} colSpan={4}>
                         <div
-                          className={`flex h-7 items-center justify-end text-xs tabular-nums${strong ? " font-bold" : ""}`}
+                          className={`flex h-8 items-center justify-end text-xs tabular-nums${strong ? " font-bold" : ""}`}
                         >
                           {formatMoney(amount, currency)}
                         </div>
@@ -682,7 +688,7 @@ export function EvaluationMatrix({
                         onChange={(e) => patchTotals(qIndex, { [field]: e.target.value })}
                         placeholder={t(`${field}Placeholder`)}
                         inputMode="decimal"
-                        className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
+                        className={cellInputRightClass}
                       />
                     </td>
                   );
@@ -713,14 +719,14 @@ export function EvaluationMatrix({
                         rows={
                           key === "warranty" ? 3 : key === "otherRemarks" ? 2 : 1
                         }
-                        className="min-h-[28px] resize-none border-0 bg-background px-1.5 text-center text-xs shadow-none placeholder:text-xs md:text-xs"
+                        className="min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-center text-xs shadow-none resize-none placeholder:text-xs md:text-xs"
                       />
                     ) : (
                       <Input
                         value={panel.criteria[key]}
                         onChange={(e) => patchCriteria(qIndex, { [key]: e.target.value })}
                         placeholder={t("criteriaPlaceholder")}
-                        className="h-7 border-0 bg-background px-1.5 text-center text-xs shadow-none placeholder:text-xs md:text-xs"
+                        className={`${cellInputClass} text-center`}
                       />
                     )}
                   </td>

@@ -16,9 +16,9 @@ import {
 import { bodyCell, headCell } from "@/components/line-items-table";
 
 /** Same cells as the form, but content vertically centered in the row. */
-const cell = cn(bodyCell, "align-middle");
+const cell = cn(bodyCell, "align-middle", "py-0.5 text-xs");
 const criteriaCell = cn(criteriaLabelCell, "align-middle");
-const head = cn(headCell, "text-center align-middle");
+const head = cn(headCell, "text-center align-middle", "py-1 text-xs");
 
 const FIXED_COLUMNS_WIDTH = 230;
 const QUOTATION_GROUP_WIDTH = 315;
@@ -122,7 +122,7 @@ export function EvaluationMatrixReadOnly({
             <tr>
               {quotations.map((panel, index) => (
                 <th key={`q-supplier-${index}`} className={cell} colSpan={3}>
-                  <div className="space-y-0.5 text-left text-xs">
+                  <div className="space-y-0 text-left text-xs">
                     <p className="flex whitespace-pre-wrap">
                       <span className="min-w-9 shrink-0 font-semibold">
                         {t("supplierName")}
@@ -168,27 +168,27 @@ export function EvaluationMatrixReadOnly({
                 className="border-b border-border hover:bg-muted/30"
               >
                 <td className={`${cell} text-center text-xs text-muted-foreground`}>
-                  <div className="flex h-7 items-center justify-center">
+                  <div className="flex h-6 items-center justify-center">
                     {itemIndex + 1}
                   </div>
                 </td>
                 <td className={cell}>
-                  <div className="flex h-7 items-center justify-center">
+                  <div className="flex h-6 items-center justify-center">
                     {item.itemCode || "—"}
                   </div>
                 </td>
                 <td className={cell}>
-                  <div className="flex min-h-[56px] items-center whitespace-pre-wrap break-words">
+                  <div className="flex min-h-[36px] items-center whitespace-pre-wrap break-words">
                     {item.description || "—"}
                   </div>
                 </td>
                 <td className={cell}>
-                  <div className="flex h-7 items-center justify-center tabular-nums">
+                  <div className="flex h-6 items-center justify-center tabular-nums">
                     {formatQty(item.qty)}
                   </div>
                 </td>
                 <td className={cell}>
-                  <div className="flex h-7 items-center justify-center">
+                  <div className="flex h-6 items-center justify-center">
                     {item.uom || "—"}
                   </div>
                 </td>
@@ -199,30 +199,30 @@ export function EvaluationMatrixReadOnly({
                       <td
                         className={cn(
                           cell,
-                          pricing?.selected && "bg-green-600/10"
+                          pricing?.selected && "bg-muted-foreground/20"
                         )}
                       >
-                        <div className="flex h-7 items-center">
+                        <div className="flex h-6 items-center">
                           {pricing?.brand || "—"}
                         </div>
                       </td>
                       <td
                         className={cn(
                           cell,
-                          pricing?.selected && "bg-green-600/10"
+                          pricing?.selected && "bg-muted-foreground/20"
                         )}
                       >
-                        <div className="flex h-7 items-center justify-end tabular-nums">
+                        <div className="flex h-6 items-center justify-end tabular-nums">
                           {pricing ? formatOrDash(pricing.unitCost, currency) : "—"}
                         </div>
                       </td>
                       <td
                         className={cn(
                           cell,
-                          pricing?.selected && "bg-green-600/10"
+                          pricing?.selected && "bg-muted-foreground/20"
                         )}
                       >
-                        <div className="flex h-7 items-center justify-end tabular-nums">
+                        <div className="flex h-6 items-center justify-end tabular-nums">
                           {pricing &&
                           Number.isFinite(Number.parseFloat(pricing.unitCost))
                             ? formatMoney(lineTotal(item, pricing), currency)
@@ -265,7 +265,7 @@ export function EvaluationMatrixReadOnly({
                   return (
                     <td key={`${key}-${qIndex}`} className={cell} colSpan={3}>
                       <div
-                        className={`flex h-7 items-center justify-end text-xs tabular-nums${strong ? " font-bold" : ""}`}
+                        className={`flex h-6 items-center justify-end text-xs tabular-nums${strong ? " font-bold" : ""}`}
                       >
                         {hasValue ? formatMoney(amount, currency) : "—"}
                       </div>
@@ -290,7 +290,7 @@ export function EvaluationMatrixReadOnly({
                   const raw = panel.criteria[key];
                   return (
                     <td key={`${key}-${qIndex}`} className={cell} colSpan={3}>
-                      <div className="flex h-full min-h-7 items-center justify-center whitespace-pre-wrap break-words text-center">
+                      <div className="flex h-full min-h-6 items-center justify-center whitespace-pre-wrap break-words text-center">
                         {raw || <span className="text-muted-foreground">—</span>}
                       </div>
                     </td>

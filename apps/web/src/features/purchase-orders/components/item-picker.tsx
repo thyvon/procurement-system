@@ -13,8 +13,10 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+import { cellInputClass } from "@/components/line-items-table";
 import { epurchaseItemsIndex } from "@/lib/api/epurchase-item/epurchase-item";
 import { unwrapWithMeta, withAuth } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 export type CatalogItem = {
   code: string;
@@ -159,7 +161,10 @@ export function ItemPicker({
     >
       <ComboboxInput
         placeholder={placeholder}
-        className="h-7 min-w-0 border-0 bg-background px-1.5 font-normal text-xs shadow-none [&_input]:font-normal [&_input]:text-xs [&_input]:md:text-xs"
+        className={cn(
+          cellInputClass,
+          "min-w-0 [&_input]:text-xs [&_input]:placeholder:text-xs"
+        )}
         aria-label={ariaLabel}
       />
       <ComboboxContent className="min-w-80">
