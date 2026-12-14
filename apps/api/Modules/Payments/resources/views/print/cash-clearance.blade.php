@@ -51,7 +51,7 @@
             <col class="w-[5%]">
             <col class="w-[6.5%]">
         </colgroup>
-        <thead class="text-[10px]">
+        <thead class="text-[10px] leading-tight">
             {{-- English only, as on the paper form: the bilingual block above
                  (title, meta) and the approval titles carry the Khmer. --}}
             <tr>
@@ -122,7 +122,10 @@
 
 @section('page-css')
 <style>
-    .print-area .clearance-lines td {
+    /* Same compact rhythm as the evaluation sheet: 2px 4px on every cell
+       including the header (print.css would otherwise give thead 4px 6px). */
+    .print-area .clearance-lines td,
+    .print-area .clearance-lines thead th {
         padding: 2px 4px !important;
         overflow-wrap: break-word;
     }
