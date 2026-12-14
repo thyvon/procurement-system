@@ -12,7 +12,7 @@ import {
   getEpurchasePosPdfUrl,
 } from "@/lib/api/epurchase-po/epurchase-po"
 import { usePrintPreview } from "@/hooks/use-print-preview"
-import { AppPreloader } from "@/components/layout/app-preloader"
+import { PagePreloader } from "@/components/layout/page-preloader"
 import { Button } from "@/components/ui/button"
 import { LineItemsTable } from "@/components/line-items-table"
 import {
@@ -149,7 +149,7 @@ export function EPurchasePoDetail({
   })
 
   if (query.isPending) {
-    return <AppPreloader />
+    return <PagePreloader />
   }
 
   if (query.isError) {

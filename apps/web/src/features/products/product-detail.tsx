@@ -8,6 +8,7 @@ import { unwrap, withAuth } from "@/lib/api-client";
 import { productsItemsShow } from "@/lib/api/product/product";
 import { moneyDecimalDigits } from "@/lib/utils";
 import type { ProductsItemsShow200Data } from "@/lib/api/model/productsItemsShow200Data";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,7 @@ export function ProductDetail({ productId }: { productId: string }) {
   });
 
   if (query.isPending) {
-    return null;
+    return <PagePreloader />;
   }
 
   if (query.isError || !query.data) {

@@ -13,7 +13,7 @@ import {
 } from "@/lib/api/evaluation/evaluation";
 import type { EvaluationResource } from "@/lib/api/model/evaluationResource";
 import { Button } from "@/components/ui/button";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import {
   Card,
   CardContent,
@@ -88,7 +88,7 @@ export function EvaluationDetail({
   });
 
   if (showQuery.isPending) {
-    return <DataTableSkeleton columns={6} actions={2} />;
+    return <PagePreloader />;
   }
 
   if (showQuery.isError || !showQuery.data) {

@@ -37,7 +37,7 @@ import {
 } from "@/features/approvals/approval-types";
 import { ApprovalTimeline } from "@/features/approvals/components/approval-timeline";
 import { CashRequestStatusBadge } from "../components/cash-request-status-badge";
-import { CashRequestDetailSkeleton } from "../components/cash-request-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import { approvalSubjectType, typeLabel } from "../cash-request-helpers";
 import { useMe } from "@/hooks/use-me";
 import { usePrintPreview } from "@/hooks/use-print-preview";
@@ -126,7 +126,7 @@ export function PettyCashRequestDetail({
   const print = usePrintPreview();
 
   if (showQuery.isPending) {
-    return <CashRequestDetailSkeleton />;
+    return <PagePreloader />;
   }
 
   if (showQuery.isError || !showQuery.data) {

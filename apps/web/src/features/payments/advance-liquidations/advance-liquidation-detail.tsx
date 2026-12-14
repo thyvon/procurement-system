@@ -43,7 +43,7 @@ import { useMe } from "@/hooks/use-me";
 import { usePrintPreview } from "@/hooks/use-print-preview";
 import { AdvanceLiquidationStatusBadge } from "./components/advance-liquidation-status-badge";
 import { CancelDocumentDialog } from "../components/cancel-document-dialog";
-import { AdvanceLiquidationDetailSkeleton } from "./components/advance-liquidation-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 
 const ADVANCE_LIQUIDATION_SUBJECT = "advance_liquidation";
 
@@ -153,7 +153,7 @@ export function AdvanceLiquidationDetail({
   }, [needsStatusRefresh, qc]);
 
   if (showQuery.isPending) {
-    return <AdvanceLiquidationDetailSkeleton />;
+    return <PagePreloader />;
   }
 
   if (showQuery.isError || !liquidation) {

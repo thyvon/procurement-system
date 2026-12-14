@@ -8,6 +8,7 @@ import { ArrowLeft, Pencil } from "lucide-react"
 import { unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { formatDateTime, formatQty, moneyDecimalDigits } from "@/lib/utils"
 import { epurchasePrsShow } from "@/lib/api/epurchase-pr/epurchase-pr"
+import { PagePreloader } from "@/components/layout/page-preloader"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -101,7 +102,7 @@ export function EPurchasePrDetail({
   })
 
   if (query.isPending) {
-    return null
+    return <PagePreloader />
   }
 
   if (query.isError) {

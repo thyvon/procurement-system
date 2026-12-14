@@ -1,5 +1,5 @@
-import { CashRequestDetailSkeleton } from "@/features/payments/components/cash-request-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 
 export default function Loading() {
-  return <CashRequestDetailSkeleton />;
+  return <PagePreloader />;
 }

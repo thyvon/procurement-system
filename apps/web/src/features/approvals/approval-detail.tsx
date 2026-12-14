@@ -13,6 +13,7 @@ import {
 import { unwrap, withAuth } from "@/lib/api-client";
 import { useMe } from "@/hooks/use-me";
 import { usePrintPreview } from "@/hooks/use-print-preview";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -85,7 +86,7 @@ export function ApprovalDetail({ requestId }: { requestId: string }) {
   const print = usePrintPreview();
 
   if (query.isPending) {
-    return null;
+    return <PagePreloader />;
   }
 
   if (query.isError || !query.data) {

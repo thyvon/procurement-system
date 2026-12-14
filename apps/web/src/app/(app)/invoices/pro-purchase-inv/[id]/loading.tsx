@@ -1,5 +1,5 @@
-import { InvoiceDetailSkeleton } from "@/features/invoices/components/invoice-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 
 export default function Loading() {
-  return <InvoiceDetailSkeleton />;
+  return <PagePreloader />;
 }

@@ -1,5 +1,5 @@
-import { AdvanceLiquidationDetailSkeleton } from "@/features/payments/advance-liquidations/components/advance-liquidation-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 
 export default function Loading() {
-  return <AdvanceLiquidationDetailSkeleton />;
+  return <PagePreloader />;
 }

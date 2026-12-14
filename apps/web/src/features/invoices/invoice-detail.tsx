@@ -32,7 +32,7 @@ import { LineItemsTable } from "@/components/line-items-table";
 import { InvoiceStatusBadge } from "./components/invoice-status-badge";
 import { InvoicePaymentBadge } from "./components/invoice-payment-badge";
 import { PaymentDialog } from "./components/payment-dialog";
-import { InvoiceDetailSkeleton } from "./components/invoice-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import {
   paymentTermLabel,
   paymentTypeLabel,
@@ -93,7 +93,7 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
   });
 
   if (showQuery.isPending) {
-    return <InvoiceDetailSkeleton />;
+    return <PagePreloader />;
   }
 
   if (showQuery.isError || !showQuery.data) {

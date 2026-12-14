@@ -1,5 +1,5 @@
-import { CashClearanceDetailSkeleton } from "@/features/payments/cash-clearances/components/cash-clearance-detail-skeleton";
+import { PagePreloader } from "@/components/layout/page-preloader";
 
 export default function Loading() {
-  return <CashClearanceDetailSkeleton />;
+  return <PagePreloader />;
 }
