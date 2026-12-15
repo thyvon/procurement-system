@@ -135,7 +135,10 @@ export function SupplierPicker({
   return (
     <Combobox
       items={items}
-      value={value || null}
+      // base-ui only renders the clear button while `value` is set, so a
+      // supplier typed by hand (nothing committed yet) feeds it too —
+      // otherwise the field holds text with no way to empty it.
+      value={value || inputValue || null}
       inputValue={inputValue}
       onInputValueChange={(next) => {
         const text = String(next ?? "");
@@ -146,7 +149,10 @@ export function SupplierPicker({
         const code = typeof next === "string" ? next : "";
         setSearchTerm("");
         if (!code) {
-          onSelect(null);
+          // Only a committed selection owns the rest of the supplier
+          // block (phone, address, VAT); emptying uncommitted text must
+          // not wipe values the officer entered by hand.
+          if (value || supplierName) onSelect(null);
           setInputValue("");
           return;
         }

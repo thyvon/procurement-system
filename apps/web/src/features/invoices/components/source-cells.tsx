@@ -241,6 +241,10 @@ export function SourceDocCell({ kind, line, onPatch }: SourceDocCellProps) {
   const linked = line.sourceType === kind && line.sourceHeaderId != null;
   const docId = linked ? String(line.sourceHeaderId) : null;
   const prLocked = kind === "pr" && line.sourceType === "po";
+  // base-ui only renders the clear button while `value` is set, so a
+  // descriptive ref typed by hand (no document linked) has to feed it
+  // too — otherwise the cell holds text with no way to empty it.
+  const cellValue = docId ?? (refText || null);
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -361,7 +365,7 @@ export function SourceDocCell({ kind, line, onPatch }: SourceDocCellProps) {
   return (
     <Combobox
       items={items}
-      value={docId}
+      value={cellValue}
       inputValue={refText ?? ""}
       onInputValueChange={handleInputValueChange}
       onValueChange={handleValueChange}
@@ -459,6 +463,11 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     setPrevItemCode(line.itemCode);
     setInputValue(line.itemCode ?? "");
   }
+
+  // Same rule as the document cells: without a source line the typed item
+  // code is all there is, and it keeps the clear button rendered.
+  const cellValue =
+    line.sourceLineId != null ? String(line.sourceLineId) : inputValue || null;
 
   const detailQuery = useQuery({
     queryKey:
@@ -654,7 +663,7 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
   return (
     <Combobox
       items={items}
-      value={line.sourceLineId != null ? String(line.sourceLineId) : null}
+      value={cellValue}
       inputValue={inputValue}
       onInputValueChange={handleInputValueChange}
       onValueChange={handleValueChange}
