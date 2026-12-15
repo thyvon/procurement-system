@@ -73,6 +73,8 @@ interface PaymentDialogProps {
   invoiceId: string;
   /** The invoice's currency — the dialog opens pre-set to it. */
   currency: string;
+  transactionType: StoreInvoicePaymentRequest["transaction_type"];
+  cashRequestId: string | null;
 }
 
 export function PaymentDialog({
@@ -81,6 +83,8 @@ export function PaymentDialog({
   branch,
   invoiceId,
   currency,
+  transactionType,
+  cashRequestId,
 }: PaymentDialogProps) {
   const tp = useTranslations("invoices.payments");
   const tf = useTranslations("invoices.form");
@@ -116,11 +120,14 @@ export function PaymentDialog({
         method: form.method.trim() || null,
         reference: form.reference.trim() || null,
         notes: form.notes.trim() || null,
+        transaction_type: transactionType,
+        cash_request_id: cashRequestId,
       };
       unwrap(await client.storePayment(invoiceId, payload, withAuth()));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["invoices"] });
+      qc.invalidateQueries({ queryKey: ["cash-clearances"] });
       toast.success(tp("added"));
       handleOpenChange(false);
     },

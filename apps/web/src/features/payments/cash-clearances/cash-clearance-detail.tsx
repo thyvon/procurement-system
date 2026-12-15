@@ -323,6 +323,17 @@ export function CashClearanceDetail({
               headClassName="py-1 text-xs"
               columns={[
                 {
+                  key: "purchaser",
+                  label: tf("purchaser"),
+                  width: "w-45",
+                  align: "center",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center justify-center text-xs whitespace-nowrap">
+                      {line.purchaser || "—"}
+                    </span>
+                  ),
+                },
+                {
                   key: "invoiceDate",
                   label: tf("invoiceDate"),
                   width: "w-24",
@@ -330,6 +341,17 @@ export function CashClearanceDetail({
                   cell: (line) => (
                     <span className="flex h-6 items-center justify-center text-xs whitespace-nowrap">
                       {formatDate(line.invoiceDate)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "invoiceNumber",
+                  label: tf("invoiceNumber"),
+                  width: "w-32",
+                  align: "center",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center justify-center text-xs whitespace-nowrap">
+                      {line.invoiceNumber || "—"}
                     </span>
                   ),
                 },
@@ -345,13 +367,24 @@ export function CashClearanceDetail({
                   ),
                 },
                 {
-                  key: "purchaser",
-                  label: tf("purchaser"),
+                  key: "poRef",
+                  label: tf("poRef"),
                   width: "w-45",
                   align: "center",
                   cell: (line) => (
                     <span className="flex h-6 items-center justify-center text-xs whitespace-nowrap">
-                      {line.purchaser || "—"}
+                      {line.poRef || "—"}
+                    </span>
+                  ),
+                },
+                {
+                  key: "itemCode",
+                  label: tf("itemCode"),
+                  width: "w-32",
+                  align: "center",
+                  cell: (line) => (
+                    <span className="flex h-6 items-center justify-center text-xs whitespace-nowrap">
+                      {line.itemCode || "—"}
                     </span>
                   ),
                 },

@@ -7,6 +7,8 @@ use App\Support\Currency;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Invoices\Models\Invoice;
+use Modules\Invoices\Models\InvoicePayment;
 use Modules\Payments\Models\AdvanceLiquidation;
 use Modules\Payments\Models\AdvanceLiquidationLine;
 use Modules\Payments\Models\CashRequest;
@@ -188,6 +190,55 @@ class AdvanceLiquidationService
     }
 
     /**
+     * Suggested liquidation lines for an advance request: every surviving
+     * invoice payment linked to it (FK), flattened into the line payload the
+     * client submits and marked `isSource` so the form can render them as
+     * locked source rows. Amounts are already USD on the ledger row.
+     *
+     * @return array{spentTotalUsd: float, rows: array<int, array{
+     *     invoiceId: string,
+     *     invoiceCode: string|null,
+     *     paidAt: string|null,
+     *     description: string,
+     *     currency: string,
+     *     amount: float,
+     *     amountUsd: float,
+     *     isSource: bool,
+     * }>}
+     */
+    public function sourceSpentTotal(CashRequest $source): array
+    {
+        $payments = InvoicePayment::query()
+            ->where('entity_id', $source->entity_id)
+            ->where('cash_request_id', $source->getKey())
+            ->whereNull('deleted_at')
+            ->whereHas('invoice', fn ($query) => $query->where('status', '!=', Invoice::STATUS_CANCELLED))
+            ->with('invoice')
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get();
+
+        $rows = $payments->map(fn (InvoicePayment $payment): array => [
+            'invoiceId' => (string) $payment->invoice_id,
+            'invoiceCode' => $payment->invoice?->code,
+            'paidAt' => $payment->paid_at?->format('Y-m-d'),
+            'description' => $payment->notes
+                ?: $payment->reference
+                ?: $payment->invoice?->code
+                ?: 'Payment '.$payment->paid_at?->format('Y-m-d'),
+            'currency' => 'USD',
+            'amount' => (float) $payment->amount_usd,
+            'amountUsd' => (float) $payment->amount_usd,
+            'isSource' => true,
+        ])->values()->all();
+
+        return [
+            'spentTotalUsd' => round((float) $payments->sum('amount_usd'), 2),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
      * Rewrite the line list and recompute every derived money column. Each
      * line amount converts to USD through its own currency and the header's
      * entry-time exchange rate; the cash advance is copied from the source
@@ -217,6 +268,7 @@ class AdvanceLiquidationService
                 'currency' => $line['currency'] ?? Currency::USD,
                 'amount' => $line['amount'],
                 'amount_usd' => $amountUsd,
+                'is_source' => (bool) ($line['is_source'] ?? false),
             ]);
         }
 

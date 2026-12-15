@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.1
  */
 import type { StoreInvoicePaymentRequestCurrency } from './storeInvoicePaymentRequestCurrency';
+import type { StoreInvoicePaymentRequestTransactionType } from './storeInvoicePaymentRequestTransactionType';
 
 export interface StoreInvoicePaymentRequest {
   amount: number;
@@ -27,4 +28,7 @@ export interface StoreInvoicePaymentRequest {
      * @nullable
      */
   notes?: string | null;
+  transaction_type: StoreInvoicePaymentRequestTransactionType;
+  /** @nullable */
+  cash_request_id: string | null;
 }

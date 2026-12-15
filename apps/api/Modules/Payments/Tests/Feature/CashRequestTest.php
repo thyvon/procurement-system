@@ -5,6 +5,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Modules\Invoices\Models\Invoice;
 use Modules\Invoices\Models\InvoiceLine;
+use Modules\Invoices\Models\InvoicePayment;
 use Modules\Organization\Models\Entity;
 use Modules\Payments\Models\CashRequest;
 use Spatie\Permission\Models\Role;
@@ -395,6 +396,7 @@ it('returns the linked invoice items shaped as clearance lines', function () {
         'cash_request_id' => $request->getKey(),
         'cash_reference' => $request->code,
         'invoice_date' => '2026-06-10',
+        'invoice_number' => 'INV-2026-001',
         'supplier_name' => 'Acme Trading',
         'supplier_phone' => '012345678',
         'vat_amount' => 10,
@@ -404,6 +406,9 @@ it('returns the linked invoice items shaped as clearance lines', function () {
         'entity_id' => $this->entity->getKey(),
         'invoice_id' => $invoice->getKey(),
         'description' => 'A4 Paper',
+        'pr_ref' => 'PR-CCV-20260915-001',
+        'po_ref' => 'PO-CCV-20260915-001',
+        'item_code' => 'ITEM-A4',
         'uom' => 'box',
         'campus' => 'CCV',
         'division' => 'ADM',
@@ -449,6 +454,7 @@ it('returns the linked invoice items shaped as clearance lines', function () {
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.invoiceDate', '2026-06-10')
+        ->assertJsonPath('data.0.invoiceNumber', 'INV-2026-001')
         ->assertJsonPath('data.0.description', 'A4 Paper')
         ->assertJsonPath('data.0.vendor', 'Acme Trading')
         ->assertJsonPath('data.0.vendorPhone', '012345678')
@@ -459,7 +465,9 @@ it('returns the linked invoice items shaped as clearance lines', function () {
         ->assertJsonPath('data.0.uom', 'box')
         ->assertJsonPath('data.0.unitPriceUsd', 3.5)
         ->assertJsonPath('data.0.discountUsd', 0)
-        ->assertJsonPath('data.0.prRef', null)
+        ->assertJsonPath('data.0.prRef', 'PR-CCV-20260915-001')
+        ->assertJsonPath('data.0.poRef', 'PO-CCV-20260915-001')
+        ->assertJsonPath('data.0.itemCode', 'ITEM-A4')
         ->assertJsonPath('data.0.purchaser', null)
         // Header VAT 10 split by net share: 10 × 35/45 = 7.78, last line 2.22.
         ->assertJsonPath('data.0.vatUsd', 7.78)
@@ -520,4 +528,91 @@ it('reports the invoice budget usage and remaining amount', function () {
         ->assertOk()
         ->assertJsonPath('data.usedAmountUsd', 120)
         ->assertJsonPath('data.remainingAmountUsd', 380);
+});
+
+it('serves the spent total for an advance request as suggested liquidation lines', function () {
+    $advance = CashRequest::factory()->advance()->approved()->create([
+        'entity_id' => $this->entity->getKey(),
+        'created_by' => $this->admin->getKey(),
+        'total_usd' => 600,
+    ]);
+
+    $invoice = Invoice::factory()->recorded()->create([
+        'entity_id' => $this->entity->getKey(),
+        'transaction_type' => CashRequest::TYPE_ADVANCE,
+        'cash_request_id' => $advance->getKey(),
+        'created_by' => $this->admin->getKey(),
+    ]);
+
+    InvoicePayment::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'amount' => 100,
+        'amount_usd' => 100,
+        'paid_at' => '2026-06-10',
+        'notes' => 'Deposit to vendor',
+        'transaction_type' => CashRequest::TYPE_ADVANCE,
+        'cash_request_id' => $advance->getKey(),
+    ]);
+    InvoicePayment::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'amount' => 50,
+        'amount_usd' => 50,
+        'paid_at' => '2026-06-12',
+        'reference' => 'TRF-77',
+        'transaction_type' => CashRequest::TYPE_ADVANCE,
+        'cash_request_id' => $advance->getKey(),
+    ]);
+
+    // A voided payment never counts as spent.
+    InvoicePayment::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'amount' => 999,
+        'amount_usd' => 999,
+        'transaction_type' => CashRequest::TYPE_ADVANCE,
+        'cash_request_id' => $advance->getKey(),
+        'deleted_at' => now(),
+    ]);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/payments/advance-requests/{$advance->getKey()}/spent-total")
+        ->assertOk()
+        ->assertJsonPath('data.spentTotalUsd', 150)
+        ->assertJsonCount(2, 'data.rows')
+        ->assertJsonPath('data.rows.0.invoiceId', $invoice->getKey())
+        ->assertJsonPath('data.rows.0.invoiceCode', $invoice->code)
+        ->assertJsonPath('data.rows.0.paidAt', '2026-06-10')
+        ->assertJsonPath('data.rows.0.description', 'Deposit to vendor')
+        ->assertJsonPath('data.rows.0.currency', 'USD')
+        ->assertJsonPath('data.rows.0.amount', 100)
+        ->assertJsonPath('data.rows.0.amountUsd', 100)
+        ->assertJsonPath('data.rows.0.isSource', true)
+        ->assertJsonPath('data.rows.1.description', 'TRF-77')
+        ->assertJsonPath('data.rows.1.amountUsd', 50);
+});
+
+it('returns an empty spent total when the advance has no linked payments', function () {
+    $advance = CashRequest::factory()->advance()->approved()->create([
+        'entity_id' => $this->entity->getKey(),
+        'created_by' => $this->admin->getKey(),
+        'total_usd' => 600,
+    ]);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/payments/advance-requests/{$advance->getKey()}/spent-total")
+        ->assertOk()
+        ->assertJsonPath('data.spentTotalUsd', 0)
+        ->assertJsonCount(0, 'data.rows');
+});
+
+it('refuses to serve another branch document as a spent-total source', function () {
+    $petty = CashRequest::factory()->approved()->create([
+        'entity_id' => $this->entity->getKey(),
+    ]);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/payments/advance-requests/{$petty->getKey()}/spent-total")
+        ->assertNotFound();
 });

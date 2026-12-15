@@ -10,6 +10,7 @@ import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { unwrap, withAuth } from "@/lib/api-client";
 import { formatDate, formatDateTime, formatMoney, formatQty } from "@/lib/utils";
 import type { InvoiceResource } from "@/lib/api/model/invoiceResource";
+import type { StoreInvoicePaymentRequest } from "@/lib/api/model/storeInvoicePaymentRequest";
 import type { InvoiceLineResource } from "@/lib/api/model/invoiceLineResource";
 import type { InvoicePaymentResource } from "@/lib/api/model/invoicePaymentResource";
 import { Button } from "@/components/ui/button";
@@ -640,6 +641,10 @@ export function InvoiceDetail({ branch, invoiceId }: InvoiceDetailProps) {
         branch={branch}
         invoiceId={invoice.id}
         currency={invoice.currency}
+        transactionType={
+          invoice.transactionType as StoreInvoicePaymentRequest["transaction_type"]
+        }
+        cashRequestId={invoice.cashRequestId}
       />
 
       <Dialog

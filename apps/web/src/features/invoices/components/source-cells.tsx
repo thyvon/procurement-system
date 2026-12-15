@@ -14,6 +14,7 @@ import {
   epurchasePrsIndex,
   epurchasePrsShow,
 } from "@/lib/api/epurchase-pr/epurchase-pr";
+import { epurchaseItemsIndex } from "@/lib/api/epurchase-item/epurchase-item";
 import { Button } from "@/components/ui/button";
 import { cellInputClass } from "@/components/line-items-table";
 import {
@@ -193,7 +194,7 @@ function SourcePopupState({
     );
   }
 
-  if (!hasData && (query.isPending || query.isFetching)) {
+  if (query.isPending || query.isFetching) {
     return (
       <p
         role="status"
@@ -425,12 +426,19 @@ type SourceItemCellProps = {
   onPatch: (changes: SourceLinePatch) => void;
 };
 
+type CatalogItem = {
+  code: string;
+  description: string;
+  uom: string;
+};
+
 /**
  * One line's item code cell: a combobox over the items of the PR/PO the
  * line is linked to (same detail cache key as the document detail pages).
- * Enabled only while a source document is linked. Picking an item fills
- * the line with the source snapshot exactly like the picker dialog's
- * "Add selected" does; typing edits the descriptive item code only.
+ * Picking an item fills the line with the source snapshot exactly like the
+ * picker dialog's "Add selected" does. Without a source document, typing
+ * remains available so the officer can enter a manual item code while
+ * keeping PR/PO refs descriptive.
  * Emptying the cell by hand (clear button or deleting the text) wipes the
  * row's item data but keeps the PR/PO link, so another item can be picked
  * on the same document.
@@ -443,6 +451,14 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
   const linked = kind != null && headerId != null;
 
   const [search, setSearch] = useState("");
+  const [inputValue, setInputValue] = useState(line.itemCode ?? "");
+  const [prevItemCode, setPrevItemCode] = useState(line.itemCode);
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
+
+  if (line.itemCode !== prevItemCode) {
+    setPrevItemCode(line.itemCode);
+    setInputValue(line.itemCode ?? "");
+  }
 
   const detailQuery = useQuery({
     queryKey:
@@ -479,17 +495,63 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     });
   }, [detailQuery.data, search, kind]);
 
+  const sourceItemExactMatch = useMemo(() => {
+    const needle = debouncedSearch.toLowerCase();
+    if (!needle) return false;
+
+    return docLines.some(
+      (line) => line.itemCode.toLowerCase() === needle
+    );
+  }, [debouncedSearch, docLines]);
+
+  const useCatalogFallback =
+    linked &&
+    detailQuery.isSuccess &&
+    debouncedSearch !== "" &&
+    !sourceItemExactMatch;
+
+  const catalogQuery = useQuery({
+    queryKey: ["epurchaseItems", "source-item", debouncedSearch],
+    queryFn: async (): Promise<CatalogItem[]> => {
+      const response = await epurchaseItemsIndex(
+        {
+          search: debouncedSearch,
+          page: 1,
+          per_page: 100,
+        },
+        withAuth()
+      );
+      const page = unwrapWithMeta<CatalogItem[]>(response) as {
+        data: CatalogItem[];
+      };
+      return page.data;
+    },
+    enabled: useCatalogFallback,
+    retry: false,
+  });
+
+  const catalogItems = useMemo(
+    () => catalogQuery.data ?? [],
+    [catalogQuery.data]
+  );
+
   const options = useMemo(
     () =>
-      docLines.map((l) => ({
-        value: String(l.id),
-        label: l.itemCode,
-        sub:
-          l.description ||
-          ("poDescription" in l ? l.poDescription : "") ||
-          "",
-      })),
-    [docLines]
+      useCatalogFallback
+        ? catalogItems.map((item) => ({
+            value: item.code,
+            label: item.code,
+            sub: item.description,
+          }))
+        : docLines.map((l) => ({
+            value: String(l.id),
+            label: l.itemCode,
+            sub:
+              l.description ||
+              ("poDescription" in l ? l.poDescription : "") ||
+              "",
+          })),
+    [catalogItems, docLines, useCatalogFallback]
   );
   const items = useMemo(
     () =>
@@ -505,28 +567,51 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     eventDetails?: ComboboxNS.Root.ChangeEventDetails,
   ) => {
     const text = String(next ?? "");
-    setSearch(text);
     if (text.trim() === "") {
+      if (!isUserClear(eventDetails)) return;
+
+      setInputValue("");
+      setSearch("");
       // Same as the document cells: an officer-initiated clear wipes the
       // row's item data, but the PR/PO link stays (base-ui's own input
       // resets only drop the item link).
       onPatch(
-        isUserClear(eventDetails)
-          ? clearItemPatch()
-          : { itemCode: null, sourceLineId: null },
+        linked ? clearItemPatch() : { itemCode: null }
       );
       return;
     }
-    onPatch({ itemCode: text });
+    setInputValue(text);
+    setSearch(text);
+    onPatch({ itemCode: text, sourceLineId: null });
   };
 
   const handleValueChange = (next: unknown) => {
     // Clearing is driven by the input handler above; an unexpected null
     // (e.g. on mount) must never drop a hydrated line's item link.
     if (next == null) return;
+    if (useCatalogFallback) {
+      const catalogItem = catalogItems.find((item) => item.code === next);
+      if (!catalogItem) return;
+
+      setSearch("");
+      setInputValue(catalogItem.code);
+      onPatch({
+        sourceLineId: null,
+        itemCode: catalogItem.code,
+        description: catalogItem.description,
+        uom: catalogItem.uom,
+      });
+      return;
+    }
+
     const sourceLine = docLines.find((l) => String(l.id) === String(next));
     if (!sourceLine || kind == null) return;
     setSearch("");
+    setInputValue(
+      kind === "pr"
+        ? (sourceLine as EPurchasePrLine).itemCode
+        : (sourceLine as EPurchasePoLine).itemCode
+    );
     if (kind === "pr") {
       const prLine = sourceLine as EPurchasePrLine;
       onPatch({
@@ -570,14 +655,9 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
     <Combobox
       items={items}
       value={line.sourceLineId != null ? String(line.sourceLineId) : null}
-      inputValue={line.itemCode ?? ""}
+      inputValue={inputValue}
       onInputValueChange={handleInputValueChange}
       onValueChange={handleValueChange}
-      onOpenChange={(nextOpen) => {
-        // Same as the document cells: reopening after a pick must list
-        // every item again, not just the one already selected.
-        if (nextOpen) setSearch("");
-      }}
       filter={null}
       itemToStringLabel={(value) => {
         const option = options.find((d) => d.value === value);
@@ -593,7 +673,7 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
           // replacement instead of appending to the code.
           if (line.sourceLineId != null) event.currentTarget.select();
         }}
-        disabled={!linked}
+        disabled={false}
         className={cn(
           cellInputClass,
           "[&_input]:text-xs [&_input]:placeholder:text-xs"
@@ -601,8 +681,12 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
       />
       <ComboboxContent className="min-w-80">
         <SourcePopupState
-          query={detailQuery}
-          hasData={docLines.length > 0}
+          query={useCatalogFallback ? catalogQuery : detailQuery}
+          hasData={
+            useCatalogFallback
+              ? catalogItems.length > 0
+              : docLines.length > 0
+          }
           emptyText={t("sourceItemEmpty")}
         >
           <ComboboxList>

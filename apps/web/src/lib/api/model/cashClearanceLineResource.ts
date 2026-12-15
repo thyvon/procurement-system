@@ -9,8 +9,11 @@ export interface CashClearanceLineResource {
   id: string;
   /** @nullable */
   invoiceDate: string | null;
+  invoiceNumber: string;
   /** @nullable */
   prRef: string | null;
+  poRef: string;
+  itemCode: string;
   /** @nullable */
   purchaser: string | null;
   description: string;

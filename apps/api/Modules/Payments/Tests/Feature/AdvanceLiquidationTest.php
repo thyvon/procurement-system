@@ -286,3 +286,34 @@ it('never returns another entity advance liquidation', function () {
         ->getJson("/api/v1/payments/advance-liquidations/{$foreignId}")
         ->assertNotFound();
 });
+
+it('persists source rows flagged by the client and defaults the rest to false', function () {
+    $source = advanceSource(['total_usd' => 600]);
+
+    $payload = liquidationPayload($source->getKey());
+    $payload['lines'] = [
+        liquidationLine(['description' => 'Taxi fare', 'amount' => 220, 'is_source' => true]),
+        liquidationLine(['description' => 'Hotel', 'currency' => 'KHR', 'amount' => 1500000]),
+    ];
+
+    $response = storeAdvanceLiquidation($source->getKey(), $payload)->assertStatus(201);
+
+    $response
+        ->assertJsonPath('data.lines.0.isSource', true)
+        ->assertJsonPath('data.lines.1.isSource', false);
+
+    $liquidation = AdvanceLiquidation::query()->with('lines')->findOrFail($response->json('data.id'));
+
+    expect($liquidation->lines->pluck('is_source')->all())->toBe([true, false]);
+});
+
+it('rejects a non-boolean is_source on a liquidation line', function () {
+    $source = advanceSource();
+
+    $payload = liquidationPayload($source->getKey());
+    $payload['lines'] = [liquidationLine(['is_source' => 'yes'])];
+
+    storeAdvanceLiquidation($source->getKey(), $payload)
+        ->assertStatus(422)
+        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['lines.0.is_source']]);
+});

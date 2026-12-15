@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Invoices\Models\Invoice;
 use Modules\Invoices\Models\InvoicePayment;
+use Modules\Payments\Services\CashClearanceService;
 
 /**
  * Owns every write on the invoice payment ledger and the derived paid-ness
@@ -20,6 +21,8 @@ use Modules\Invoices\Models\InvoicePayment;
  */
 class InvoicePaymentService
 {
+    public function __construct(private readonly CashClearanceService $clearances) {}
+
     /**
      * @param  array<string, mixed>  $data  from StoreInvoicePaymentRequest
      */
@@ -61,12 +64,14 @@ class InvoicePaymentService
                 'method' => $data['method'] ?? null,
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
+                'transaction_type' => $data['transaction_type'],
+                'cash_request_id' => $data['cash_request_id'],
                 'is_auto' => false,
                 'created_by' => $user->getKey(),
                 'updated_by' => $user->getKey(),
             ]);
 
-            $this->syncDerived($invoice);
+            $this->syncDerived($invoice, $user);
 
             return $payment;
         });
@@ -93,7 +98,7 @@ class InvoicePaymentService
             $invoice = Invoice::query()->find($payment->invoice_id);
 
             if ($invoice !== null) {
-                $this->syncDerived($invoice);
+                $this->syncDerived($invoice, $user);
             }
         });
     }
@@ -105,7 +110,7 @@ class InvoicePaymentService
      * recomputes `paid_amount_usd`, `payment_status` and `paid_at` from the
      * surviving ledger rows. Writes only when something actually changed.
      */
-    public function syncDerived(Invoice $invoice): void
+    public function syncDerived(Invoice $invoice, User $user): void
     {
         $attributes = $this->resolveAutoPaymentAttributes($invoice);
 
@@ -141,19 +146,29 @@ class InvoicePaymentService
                 'paid_at' => $paidAt,
             ]);
         }
+
+        if ($invoice->payments->isNotEmpty()) {
+            $this->clearances->ensureDraftForPettyCashRequest($invoice, $user);
+        }
     }
 
     /**
      * What the system row must cover on this invoice: a Full Payment row
      * mirrors the whole total, a Deposit row the deposit due; the date
      * follows the invoice date — so editing a draft re-stamps the row
-     * exactly like the old `derivePaidAt()` used to. Null when no auto row
-     * belongs (a Deposit without an amount).
+     * exactly like the old `derivePaidAt()` used to. The cash link always
+     * mirrors the invoice head. Null when no auto row belongs (a Deposit
+     * without an amount).
      *
-     * @return array{amount: float, currency: string, exchange_rate: float, amount_usd: float, paid_at: mixed}|null
+     * @return array{amount: float, currency: string, exchange_rate: float, amount_usd: float, paid_at: mixed, transaction_type: string|null, cash_request_id: string|null}|null
      */
     private function resolveAutoPaymentAttributes(Invoice $invoice): ?array
     {
+        $link = [
+            'transaction_type' => $invoice->transaction_type,
+            'cash_request_id' => $invoice->cash_request_id,
+        ];
+
         if ($invoice->payment_type === Invoice::PAYMENT_TYPE_FULL_PAYMENT) {
             return [
                 'amount' => $invoice->total,
@@ -161,6 +176,7 @@ class InvoicePaymentService
                 'exchange_rate' => $invoice->exchange_rate,
                 'amount_usd' => $invoice->grand_total_usd,
                 'paid_at' => $invoice->invoice_date,
+                ...$link,
             ];
         }
 
@@ -176,11 +192,12 @@ class InvoicePaymentService
             'exchange_rate' => $invoice->exchange_rate,
             'amount_usd' => Currency::toUsd($depositDue, (string) $invoice->currency, (float) $invoice->exchange_rate),
             'paid_at' => $invoice->invoice_date,
+            ...$link,
         ];
     }
 
     /**
-     * @param  array{amount: float, currency: string, exchange_rate: float, amount_usd: float, paid_at: mixed}  $attributes
+     * @param  array{amount: float, currency: string, exchange_rate: float, amount_usd: float, paid_at: mixed, transaction_type: string|null, cash_request_id: string|null}  $attributes
      */
     private function syncAutoPayment(Invoice $invoice, array $attributes): void
     {
@@ -203,7 +220,9 @@ class InvoicePaymentService
             || $auto->currency !== $attributes['currency']
             || (float) $auto->exchange_rate !== (float) $attributes['exchange_rate']
             || (float) $auto->amount_usd !== (float) $attributes['amount_usd']
-            || $auto->paid_at?->format('Y-m-d') !== $attributes['paid_at']?->format('Y-m-d');
+            || $auto->paid_at?->format('Y-m-d') !== $attributes['paid_at']?->format('Y-m-d')
+            || $auto->transaction_type !== $attributes['transaction_type']
+            || $auto->cash_request_id !== $attributes['cash_request_id'];
 
         if ($changed) {
             $auto->update($attributes);

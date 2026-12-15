@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/required-mark";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,7 @@ const WIDTH_PX: Record<string, number> = {
 const DESCRIPTION_MIN_WIDTH = 256; // flexible column (no width token)
 const INDEX_COLUMN_WIDTH = 32; // showIndex
 const ACTIONS_COLUMN_WIDTH = 40; // actions / onRemove
+const COPY_ACTIONS_COLUMN_WIDTH = 64; // onCopy + onRemove
 
 export type LineItemsColumn<T> = {
   key: string;
@@ -91,9 +92,11 @@ export interface LineItemsTableProps<T> {
   /** Trailing actions column — created automatically when `onRemove` is set. */
   actionsLabel?: string;
   actions?: (row: T, index: number) => ReactNode;
+  onCopy?: (index: number) => void;
   onRemove?: (index: number) => void;
   minRows?: number;
   removeLabel?: string;
+  copyLabel?: string;
   summary?: LineItemsSummary[];
   /** Rendered on the left of the totals footer — the usual home for "Add row". */
   footerLeading?: ReactNode;
@@ -117,15 +120,21 @@ export function LineItemsTable<T>({
   showIndex = false,
   actionsLabel,
   actions,
+  onCopy,
   onRemove,
   minRows = 1,
   removeLabel,
+  copyLabel,
   summary,
   footerLeading,
   minWidth,
   headClassName,
 }: LineItemsTableProps<T>) {
-  const hasActions = Boolean(actions) || Boolean(onRemove);
+  const hasActions = Boolean(actions) || Boolean(onCopy) || Boolean(onRemove);
+  const actionColumnWidth = onCopy ? "w-16" : "w-10";
+  const actionColumnWidthPx = onCopy
+    ? COPY_ACTIONS_COLUMN_WIDTH
+    : ACTIONS_COLUMN_WIDTH;
   const canRemove = !disabled && rows.length > minRows;
   const frameRef = useRef<HTMLDivElement>(null);
   const prevRowCount = useRef(rows.length);
@@ -152,7 +161,7 @@ export function LineItemsTable<T>({
       0
     ) +
     (showIndex ? INDEX_COLUMN_WIDTH : 0) +
-    (hasActions ? ACTIONS_COLUMN_WIDTH : 0);
+    (hasActions ? actionColumnWidthPx : 0);
 
   /**
    * Excel-ish cell navigation: ↑/↓/Enter move between rows in the same
@@ -257,7 +266,7 @@ export function LineItemsTable<T>({
             {columns.map((column) => (
               <col key={column.key} className={column.width} />
             ))}
-            {hasActions ? <col className="w-10" /> : null}
+            {hasActions ? <col className={actionColumnWidth} /> : null}
           </colgroup>
           <thead className="sticky top-0 z-10 bg-card">
             <tr>
@@ -294,6 +303,19 @@ export function LineItemsTable<T>({
                   <td className="border border-border p-1 align-middle text-center text-xs">
                     <div className="flex h-8 items-center justify-center">
                       {actions?.(row, index)}
+                      {onCopy ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => onCopy(index)}
+                          disabled={disabled}
+                          aria-label={`${copyLabel ?? "Duplicate"} ${index + 1}`}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <Copy className="size-3.5" />
+                        </Button>
+                      ) : null}
                       {onRemove ? (
                         <Button
                           type="button"

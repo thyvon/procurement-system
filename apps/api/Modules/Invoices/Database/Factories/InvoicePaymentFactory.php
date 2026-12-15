@@ -32,6 +32,8 @@ class InvoicePaymentFactory extends Factory
             'method' => null,
             'reference' => null,
             'notes' => null,
+            'transaction_type' => null,
+            'cash_request_id' => null,
             'is_auto' => false,
             'created_by' => null,
             'updated_by' => null,

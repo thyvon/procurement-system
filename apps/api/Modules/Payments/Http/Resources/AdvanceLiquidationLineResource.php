@@ -19,6 +19,7 @@ class AdvanceLiquidationLineResource extends JsonResource
      *     amount: float,
      *     amountUsd: float,
      *     position: int,
+     *     isSource: bool,
      * }
      */
     public function toArray(Request $request): array
@@ -30,6 +31,7 @@ class AdvanceLiquidationLineResource extends JsonResource
             'amount' => (float) $this->amount,
             'amountUsd' => (float) $this->amount_usd,
             'position' => $this->position,
+            'isSource' => (bool) $this->is_source,
         ];
     }
 }

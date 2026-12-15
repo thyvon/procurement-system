@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CashClearanceForm } from "./cash-clearance-form";
 
 interface CashClearanceFormPageProps {
-  clearanceId?: string;
+  clearanceId: string;
 }
 
 export function CashClearanceFormPage({

@@ -12,4 +12,5 @@ export interface AdvanceLiquidationLineResource {
   amount: number;
   amountUsd: number;
   position: number;
+  isSource: boolean;
 }

@@ -66,7 +66,12 @@ class CashClearanceController extends Controller
     {
         $this->authorize('view', $cashClearance);
 
-        return new CashClearanceResource($cashClearance->load(['lines', 'creator', 'cashRequest']));
+        $cashClearance->load(['lines', 'creator', 'cashRequest']);
+        $sourceLines = $cashClearance->status === CashClearance::STATUS_DRAFT
+            ? $this->service->sourceItems($cashClearance->cashRequest)
+            : null;
+
+        return new CashClearanceResource($cashClearance, $sourceLines);
     }
 
     public function print(Request $request, CashClearance $cashClearance): PdfBuilder
@@ -88,7 +93,12 @@ class CashClearanceController extends Controller
 
         $cashClearance = $this->service->update($cashClearance, $request->cashClearanceData(), $user);
 
-        return new CashClearanceResource($cashClearance->load(['lines', 'creator', 'cashRequest']));
+        $cashClearance->load(['lines', 'creator', 'cashRequest']);
+        $sourceLines = $cashClearance->status === CashClearance::STATUS_DRAFT
+            ? $this->service->sourceItems($cashClearance->cashRequest)
+            : null;
+
+        return new CashClearanceResource($cashClearance, $sourceLines);
     }
 
     public function status(UpdateCashClearanceStatusRequest $request, CashClearance $cashClearance): JsonResponse

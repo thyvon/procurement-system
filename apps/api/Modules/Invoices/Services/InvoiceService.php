@@ -90,7 +90,7 @@ class InvoiceService
 
             $this->ensureDepositWithinTotal($invoice);
 
-            $this->payments->syncDerived($invoice);
+            $this->payments->syncDerived($invoice, $user);
 
             $this->ensureWithinCashRequestBalance($invoice);
 
@@ -140,7 +140,7 @@ class InvoiceService
 
             $this->ensureDepositWithinTotal($invoice);
 
-            $this->payments->syncDerived($invoice);
+            $this->payments->syncDerived($invoice, $user);
 
             $this->ensureWithinCashRequestBalance($invoice);
 
@@ -411,13 +411,15 @@ class InvoiceService
     }
 
     /**
-     * A line's ePurchase source link: the link identity
-     * (source_type + source_header_id + source_line_id + item_code) is
-     * all-or-nothing so a half-filled bundle is never persisted as
-     * history. The two document refs (pr_ref/po_ref) are descriptive and
-     * may be blank. The snapshot is client-supplied — the source system
-     * is an external proxy whose integer ids no local FK could target —
-     * and kept for traceability only, never as authority.
+     * A line's ePurchase source association. A selected PR/PO document
+     * (source_type + source_header_id) may be an additional item without
+     * item_code; source_line_id remains null for that item. Selecting an
+     * actual source item adds source_line_id, so a source-item link is
+     * complete only when source_type, source_header_id, source_line_id and
+     * item_code are present. The two document refs are descriptive and may
+     * be blank. The snapshot is client-supplied — the source system is an
+     * external proxy whose integer ids no local FK could target — and kept
+     * for traceability only, never as authority.
      *
      * @param  array<string, mixed>  $line
      * @return array{source_type: string|null, source_header_id: int|null, source_line_id: int|null, pr_ref: string|null, po_ref: string|null, item_code: string|null}
@@ -433,14 +435,20 @@ class InvoiceService
             'item_code' => $line['item_code'] ?? null,
         ];
 
-        $identity = array_filter(
-            [$source['source_type'], $source['source_header_id'], $source['source_line_id'], $source['item_code']],
-            static fn ($value) => $value !== null
-        );
+        $hasSourceType = $source['source_type'] !== null;
+        $hasSourceHeader = $source['source_header_id'] !== null;
+        $hasSourceLine = $source['source_line_id'] !== null;
 
-        if ($identity !== [] && count($identity) !== 4) {
+        if ($hasSourceType !== $hasSourceHeader) {
             throw ValidationException::withMessages([
-                "lines.{$position}" => 'A source link must be complete: source_type, source_header_id, source_line_id and item_code are required together.',
+                "lines.{$position}" => 'A source document association requires source_type and source_header_id together.',
+            ]);
+        }
+
+        if ($hasSourceLine
+            && (! $hasSourceType || $source['item_code'] === null)) {
+            throw ValidationException::withMessages([
+                "lines.{$position}" => 'A source item link requires source_type, source_header_id, source_line_id and item_code together.',
             ]);
         }
 

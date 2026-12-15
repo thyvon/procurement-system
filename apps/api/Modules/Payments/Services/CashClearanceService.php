@@ -15,10 +15,9 @@ use Modules\Products\Services\CodeGenerationService;
 
 /**
  * Owns every write on a cash clearance: the approved-source and
- * one-final-clearance guards, the server-generated PCC code, the line list
- * and the derived money columns (total, balance). The client may only suggest
- * lines and header inputs; totals are always recomputed here so the stored
- * document is internally consistent.
+ * one-final-clearance guards, the server-generated PCC code, header updates,
+ * and the submit-time line snapshot. Drafts read their lines from linked
+ * invoices; only approval submission freezes those rows.
  */
 class CashClearanceService
 {
@@ -68,8 +67,6 @@ class CashClearanceService
                 'updated_by' => $user->getKey(),
             ]);
 
-            $this->syncLines($cashClearance, $data, $user);
-
             return $cashClearance->refresh();
         });
     }
@@ -82,26 +79,87 @@ class CashClearanceService
         $this->ensureEditable($cashClearance);
 
         return DB::transaction(function () use ($cashClearance, $data, $user): CashClearance {
-            $source = $this->resolveSource($data);
-
-            // Updates repoint the clearance like a create does, so both entry
-            // guards run again (excluding this clearance from the check).
-            $this->ensureApprovedSource($source);
-            $this->ensureNoOtherClearance($source, $cashClearance);
-
             $cashClearance->update([
-                'cash_request_id' => $source->getKey(),
                 'clearance_date' => $data['clearance_date'],
                 'exchange_rate' => $data['exchange_rate'] ?? $cashClearance->exchange_rate,
+                'updated_by' => $user->getKey(),
+            ]);
+
+            return $cashClearance->refresh();
+        });
+    }
+
+    /**
+     * A payment on a petty-cash invoice is the first durable signal that a
+     * clearance is needed. Serialize creation on the request row, reuse any
+     * active clearance, and create only a header with no stored lines.
+     */
+    public function ensureDraftForPettyCashRequest(Invoice $invoice, User $user): ?CashClearance
+    {
+        if ($invoice->transaction_type !== Invoice::TRANSACTION_TYPE_PETTY_CASH
+            || $invoice->cash_request_id === null
+            || $invoice->invoice_date === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($invoice, $user): ?CashClearance {
+            $source = CashRequest::query()
+                ->whereKey($invoice->cash_request_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($source === null
+                || $source->type !== CashRequest::TYPE_PETTY_CASH
+                || $source->status !== CashRequest::STATUS_APPROVED) {
+                return null;
+            }
+
+            $existing = CashClearance::query()
+                ->where('cash_request_id', $source->getKey())
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return $this->create([
+                'cash_request_id' => $source->getKey(),
+                'clearance_date' => $invoice->invoice_date->format('Y-m-d'),
+                'exchange_rate' => 1,
+            ], $user);
+        });
+    }
+
+    /**
+     * Freeze the current linked-invoice rows immediately before approval
+     * submission. The approval transaction owns the surrounding atomicity;
+     * the nested transaction keeps this operation independently safe when
+     * called from another service.
+     */
+    public function snapshotForSubmit(CashClearance $cashClearance, User $user): CashClearance
+    {
+        $this->ensureEditable($cashClearance);
+
+        return DB::transaction(function () use ($cashClearance, $user): CashClearance {
+            $source = $cashClearance->cashRequest()->firstOrFail();
+            $this->ensureApprovedSource($source);
+
+            $sourceItems = $this->sourceItems($source);
+
+            if ($sourceItems === []) {
+                throw ValidationException::withMessages([
+                    'lines' => 'A cash clearance requires at least one linked invoice item.',
+                ]);
+            }
+
+            $cashClearance->update([
                 'request_amount_usd' => (float) $source->total_usd,
                 'updated_by' => $user->getKey(),
             ]);
 
-            // Wholesale replace: forceDelete so re-entered lines never collide
-            // with soft-deleted rows on a future unique index.
             $cashClearance->lines()->forceDelete();
-
-            $this->syncLines($cashClearance, $data, $user);
+            $this->syncLines($cashClearance, $sourceItems, $user);
 
             return $cashClearance->refresh();
         });
@@ -157,8 +215,12 @@ class CashClearanceService
      * and entry-time rate.
      *
      * @return array<int, array{
+     *     id: string,
      *     invoiceDate: string|null,
+     *     invoiceNumber: string,
      *     prRef: string|null,
+     *     poRef: string|null,
+     *     itemCode: string|null,
      *     purchaser: string|null,
      *     description: string,
      *     vendor: string,
@@ -171,6 +233,8 @@ class CashClearanceService
      *     unitPriceUsd: float,
      *     discountUsd: float,
      *     vatUsd: float,
+     *     amountUsd: float,
+     *     position: int,
      * }>
      */
     public function sourceItems(CashRequest $source): array
@@ -194,9 +258,17 @@ class CashClearanceService
             $shares = $this->allocateVat($invoice, $vatUsd);
 
             foreach ($invoice->lines as $index => $line) {
+                $unitPriceUsd = Currency::toUsd((float) $line->unit_price, $currency, $rate);
+                $discountUsd = Currency::toUsd((float) $line->discount, $currency, $rate);
+                $vatUsd = $shares[$index] ?? 0.0;
+
                 $rows[] = [
+                    'id' => (string) $line->getKey(),
                     'invoiceDate' => $invoice->invoice_date?->format('Y-m-d'),
-                    'prRef' => null,
+                    'invoiceNumber' => (string) $invoice->invoice_number,
+                    'prRef' => $line->pr_ref,
+                    'poRef' => $line->po_ref,
+                    'itemCode' => $line->item_code,
                     'purchaser' => null,
                     'description' => (string) $line->description,
                     'vendor' => (string) $invoice->supplier_name,
@@ -206,9 +278,14 @@ class CashClearanceService
                     'department' => $line->department,
                     'qty' => (float) $line->qty,
                     'uom' => $line->uom,
-                    'unitPriceUsd' => Currency::toUsd((float) $line->unit_price, $currency, $rate),
-                    'discountUsd' => Currency::toUsd((float) $line->discount, $currency, $rate),
-                    'vatUsd' => $shares[$index] ?? 0.0,
+                    'unitPriceUsd' => $unitPriceUsd,
+                    'discountUsd' => $discountUsd,
+                    'vatUsd' => $vatUsd,
+                    'amountUsd' => round(
+                        (float) $line->qty * $unitPriceUsd - $discountUsd + $vatUsd,
+                        2,
+                    ),
+                    'position' => $index,
                 ];
             }
         }
@@ -263,7 +340,10 @@ class CashClearanceService
      */
     private function resolveSource(array $data): CashRequest
     {
-        $source = CashRequest::query()->find($data['cash_request_id']);
+        $source = CashRequest::query()
+            ->whereKey($data['cash_request_id'])
+            ->lockForUpdate()
+            ->first();
 
         if ($source === null) {
             throw ValidationException::withMessages([
@@ -314,16 +394,16 @@ class CashClearanceService
      * line is qty × unit price − discount + VAT, the header total is their
      * sum, and the balance is what remains of the requested amount.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<int, array<string, mixed>>  $sourceItems
      */
-    private function syncLines(CashClearance $cashClearance, array $data, User $user): void
+    private function syncLines(CashClearance $cashClearance, array $sourceItems, User $user): void
     {
         $totalUsd = 0.0;
 
-        foreach (array_values($data['lines']) as $position => $line) {
-            $gross = round((float) $line['qty'] * (float) $line['unit_price_usd'], 2);
-            $discount = round((float) ($line['discount_usd'] ?? 0), 2);
-            $vat = round((float) ($line['vat_usd'] ?? 0), 2);
+        foreach (array_values($sourceItems) as $position => $line) {
+            $gross = round((float) $line['qty'] * (float) $line['unitPriceUsd'], 2);
+            $discount = round((float) ($line['discountUsd'] ?? 0), 2);
+            $vat = round((float) ($line['vatUsd'] ?? 0), 2);
 
             // VAT is included in the amount: the line total stays
             // qty × unit price − discount + vat.
@@ -334,18 +414,21 @@ class CashClearanceService
                 'entity_id' => $cashClearance->entity_id,
                 'cash_clearance_id' => $cashClearance->getKey(),
                 'position' => $position,
-                'invoice_date' => $line['invoice_date'],
-                'pr_ref' => $line['pr_ref'] ?? null,
+                'invoice_date' => $line['invoiceDate'],
+                'invoice_number' => $line['invoiceNumber'],
+                'pr_ref' => $line['prRef'] ?? null,
+                'po_ref' => $line['poRef'] ?? null,
+                'item_code' => $line['itemCode'] ?? null,
                 'purchaser' => $line['purchaser'] ?? null,
                 'description' => $line['description'],
                 'vendor' => $line['vendor'],
-                'vendor_phone' => $line['vendor_phone'] ?? null,
+                'vendor_phone' => $line['vendorPhone'] ?? null,
                 'campus' => $line['campus'],
                 'division' => $line['division'],
                 'department' => $line['department'],
                 'qty' => $line['qty'],
                 'uom' => $line['uom'],
-                'unit_price_usd' => $line['unit_price_usd'],
+                'unit_price_usd' => $line['unitPriceUsd'],
                 'discount_usd' => $discount,
                 'vat_usd' => $vat,
                 'amount_usd' => $amountUsd,

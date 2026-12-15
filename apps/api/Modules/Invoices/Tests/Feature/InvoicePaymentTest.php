@@ -5,6 +5,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Invoices\Models\Invoice;
 use Modules\Invoices\Models\InvoicePayment;
 use Modules\Organization\Models\Entity;
+use Modules\Payments\Models\CashClearance;
 use Modules\Payments\Models\CashRequest;
 use Spatie\Permission\Models\Role;
 
@@ -85,6 +86,9 @@ function postInvoicePayment(Invoice $invoice, array $overrides = [], ?User $user
             'paid_at' => '2026-10-05',
             'method' => 'bank_transfer',
             'reference' => 'TRF-001',
+            // The cash link is locked to the invoice head.
+            'transaction_type' => $invoice->transaction_type,
+            'cash_request_id' => $invoice->cash_request_id,
         ], $overrides));
 }
 
@@ -191,7 +195,13 @@ it('only accepts payments on recorded invoices', function () {
         ->json('data.id');
 
     $this->actingAs($this->admin, 'sanctum')
-        ->postJson("/api/v1/direct-purchase-invoices/{$draft}/payments", ['amount' => 10, 'currency' => 'USD', 'paid_at' => '2026-10-05'])
+        ->postJson("/api/v1/direct-purchase-invoices/{$draft}/payments", [
+            'amount' => 10,
+            'currency' => 'USD',
+            'paid_at' => '2026-10-05',
+            'transaction_type' => Invoice::TRANSACTION_TYPE_CREDIT,
+            'cash_request_id' => null,
+        ])
         ->assertStatus(422)
         ->assertJsonPath('statusCode', 422);
 
@@ -245,6 +255,8 @@ it('rejects payments across invoices and branches', function () {
             'amount' => 10,
             'currency' => 'USD',
             'paid_at' => '2026-10-05',
+            'transaction_type' => $invoice->transaction_type,
+            'cash_request_id' => $invoice->cash_request_id,
         ])
         ->assertNotFound();
 });
@@ -455,4 +467,109 @@ it('converts a percent deposit to USD through the invoice rate', function () {
     expect((float) $auto->amount)->toBe(420000.0)
         ->and((float) $auto->amount_usd)->toBe(105.0)
         ->and((string) $auto->currency)->toBe('KHR');
+});
+
+it('stamps the invoice cash link on every ledger row', function () {
+    $cashRequest = CashRequest::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'type' => CashRequest::TYPE_PETTY_CASH,
+        'status' => CashRequest::STATUS_APPROVED,
+        'code' => 'PC-LINK-001',
+        'total_usd' => 1000,
+    ]);
+
+    $invoice = recordedDepositInvoice([
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $cashRequest->getKey(),
+    ]);
+
+    $paymentId = postInvoicePayment($invoice, ['amount' => 20])
+        ->assertStatus(201)
+        ->assertJsonPath('data.transactionType', Invoice::TRANSACTION_TYPE_PETTY_CASH)
+        ->assertJsonPath('data.cashRequestId', $cashRequest->getKey())
+        ->json('data.id');
+
+    $payment = InvoicePayment::query()->findOrFail($paymentId);
+
+    expect($payment->transaction_type)->toBe(Invoice::TRANSACTION_TYPE_PETTY_CASH)
+        ->and($payment->cash_request_id)->toBe($cashRequest->getKey())
+        ->and(CashClearance::query()->where('cash_request_id', $cashRequest->getKey())->count())->toBe(1)
+        ->and(CashClearance::query()->where('cash_request_id', $cashRequest->getKey())->firstOrFail()->lines()->count())->toBe(0);
+
+    $secondInvoice = recordedDepositInvoice([
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $cashRequest->getKey(),
+    ]);
+
+    postInvoicePayment($secondInvoice, ['amount' => 10])->assertStatus(201);
+
+    expect(CashClearance::query()->where('cash_request_id', $cashRequest->getKey())->count())->toBe(1);
+});
+
+it('locks the payment cash link to the invoice head', function () {
+    $cashRequest = CashRequest::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'type' => CashRequest::TYPE_PETTY_CASH,
+        'status' => CashRequest::STATUS_APPROVED,
+        'code' => 'PC-LOCK-001',
+        'total_usd' => 1000,
+    ]);
+
+    $invoice = recordedDepositInvoice([
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $cashRequest->getKey(),
+    ]);
+
+    postInvoicePayment($invoice, ['transaction_type' => Invoice::TRANSACTION_TYPE_CREDIT])
+        ->assertStatus(422)
+        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['transaction_type']]);
+
+    postInvoicePayment($invoice, ['cash_request_id' => null])
+        ->assertStatus(422)
+        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['cash_request_id']]);
+
+    // An absent key on a head that carries a link also fails.
+    $this->actingAs($this->admin, 'sanctum')
+        ->postJson("/api/v1/direct-purchase-invoices/{$invoice->getKey()}/payments", [
+            'amount' => 20,
+            'currency' => 'USD',
+            'paid_at' => '2026-10-05',
+            'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        ])
+        ->assertStatus(422)
+        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['cash_request_id']]);
+
+    expect(InvoicePayment::query()->count())->toBe(0);
+});
+
+it('carries the cash link onto the auto row and exposes it on show', function () {
+    $cashRequest = CashRequest::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'type' => CashRequest::TYPE_PETTY_CASH,
+        'status' => CashRequest::STATUS_APPROVED,
+        'code' => 'PC-AUTO-001',
+        'total_usd' => 1000,
+    ]);
+
+    $id = storeInvoicePaymentInvoice([
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $cashRequest->getKey(),
+    ])
+        ->assertStatus(201)
+        ->json('data.id');
+
+    $invoice = Invoice::query()->findOrFail($id);
+    $auto = $invoice->payments()->where('is_auto', true)->sole();
+
+    expect($auto->transaction_type)->toBe(Invoice::TRANSACTION_TYPE_PETTY_CASH)
+        ->and($auto->cash_request_id)->toBe($cashRequest->getKey())
+        ->and(CashClearance::query()->where('cash_request_id', $cashRequest->getKey())->count())->toBe(1)
+        ->and(CashClearance::query()->where('cash_request_id', $cashRequest->getKey())->firstOrFail()->lines()->count())->toBe(0);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/direct-purchase-invoices/{$id}")
+        ->assertOk()
+        ->assertJsonPath('data.payments.0.transactionType', Invoice::TRANSACTION_TYPE_PETTY_CASH)
+        ->assertJsonPath('data.payments.0.cashRequestId', $cashRequest->getKey())
+        ->assertJsonPath('data.payments.0.cashRequestCode', $cashRequest->code);
 });

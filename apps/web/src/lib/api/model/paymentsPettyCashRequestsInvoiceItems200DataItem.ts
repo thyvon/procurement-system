@@ -6,10 +6,13 @@
  */
 
 export type PaymentsPettyCashRequestsInvoiceItems200DataItem = {
+  id: string;
   /** @nullable */
   invoiceDate: string | null;
-  /** @nullable */
-  prRef: null;
+  invoiceNumber: string;
+  prRef: string;
+  poRef: string;
+  itemCode: string;
   /** @nullable */
   purchaser: null;
   description: string;
@@ -23,4 +26,6 @@ export type PaymentsPettyCashRequestsInvoiceItems200DataItem = {
   unitPriceUsd: number;
   discountUsd: number;
   vatUsd: number;
+  amountUsd: number;
+  position: string;
 };

@@ -31,6 +31,7 @@ import type {
   PaymentsAdvanceRequestsIndexParams,
   PaymentsAdvanceRequestsPrint200,
   PaymentsAdvanceRequestsShow200,
+  PaymentsAdvanceRequestsSpentTotal200,
   PaymentsAdvanceRequestsStatus200,
   PaymentsAdvanceRequestsStore201,
   PaymentsAdvanceRequestsUpdate200,
@@ -1163,6 +1164,203 @@ export function usePaymentsAdvanceRequestsPrintSuspense<TData = Awaited<ReturnTy
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPaymentsAdvanceRequestsPrintSuspenseQueryOptions(cashRequest,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type paymentsAdvanceRequestsSpentTotalResponse200 = {
+  data: PaymentsAdvanceRequestsSpentTotal200
+  status: 200
+}
+
+export type paymentsAdvanceRequestsSpentTotalResponse401 = {
+  data: AuthenticationExceptionResponse
+  status: 401
+}
+
+export type paymentsAdvanceRequestsSpentTotalResponse403 = {
+  data: AuthorizationExceptionResponse
+  status: 403
+}
+
+export type paymentsAdvanceRequestsSpentTotalResponse404 = {
+  data: ModelNotFoundExceptionResponse
+  status: 404
+}
+
+export type paymentsAdvanceRequestsSpentTotalResponseSuccess = (paymentsAdvanceRequestsSpentTotalResponse200) & {
+  headers: Headers;
+};
+export type paymentsAdvanceRequestsSpentTotalResponseError = (paymentsAdvanceRequestsSpentTotalResponse401 | paymentsAdvanceRequestsSpentTotalResponse403 | paymentsAdvanceRequestsSpentTotalResponse404) & {
+  headers: Headers;
+};
+
+export type paymentsAdvanceRequestsSpentTotalResponse = (paymentsAdvanceRequestsSpentTotalResponseSuccess | paymentsAdvanceRequestsSpentTotalResponseError)
+
+export const getPaymentsAdvanceRequestsSpentTotalUrl = (cashRequest: string,) => {
+
+
+
+
+  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/payments/advance-requests/${cashRequest}/spent-total`
+}
+
+/**
+ * @summary The cash actually spent against invoices linked to this request,
+shaped as suggested liquidation lines: the prefill the advance
+liquidation form applies when the user picks the request
+ */
+export const paymentsAdvanceRequestsSpentTotal = async (cashRequest: string, options?: RequestInit): Promise<paymentsAdvanceRequestsSpentTotalResponse> => {
+
+  const res = await fetch(getPaymentsAdvanceRequestsSpentTotalUrl(cashRequest),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: paymentsAdvanceRequestsSpentTotalResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as paymentsAdvanceRequestsSpentTotalResponse
+}
+
+
+
+
+
+export const getPaymentsAdvanceRequestsSpentTotalQueryKey = (cashRequest: string,) => {
+    return [
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/payments/advance-requests/${cashRequest}/spent-total`
+    ] as const;
+    }
+
+
+export const getPaymentsAdvanceRequestsSpentTotalQueryOptions = <TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(cashRequest: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPaymentsAdvanceRequestsSpentTotalQueryKey(cashRequest);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>> = ({ signal }) => paymentsAdvanceRequestsSpentTotal(cashRequest, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: cashRequest !== null && cashRequest !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PaymentsAdvanceRequestsSpentTotalQueryResult = NonNullable<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>>
+export type PaymentsAdvanceRequestsSpentTotalQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse
+
+
+export function usePaymentsAdvanceRequestsSpentTotal<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsAdvanceRequestsSpentTotal<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsAdvanceRequestsSpentTotal<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The cash actually spent against invoices linked to this request,
+shaped as suggested liquidation lines: the prefill the advance
+liquidation form applies when the user picks the request
+ */
+
+export function usePaymentsAdvanceRequestsSpentTotal<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPaymentsAdvanceRequestsSpentTotalQueryOptions(cashRequest,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getPaymentsAdvanceRequestsSpentTotalSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(cashRequest: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPaymentsAdvanceRequestsSpentTotalQueryKey(cashRequest);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>> = ({ signal }) => paymentsAdvanceRequestsSpentTotal(cashRequest, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PaymentsAdvanceRequestsSpentTotalSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>>
+export type PaymentsAdvanceRequestsSpentTotalSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse
+
+
+export function usePaymentsAdvanceRequestsSpentTotalSuspense<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsAdvanceRequestsSpentTotalSuspense<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsAdvanceRequestsSpentTotalSuspense<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The cash actually spent against invoices linked to this request,
+shaped as suggested liquidation lines: the prefill the advance
+liquidation form applies when the user picks the request
+ */
+
+export function usePaymentsAdvanceRequestsSpentTotalSuspense<TData = Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ModelNotFoundExceptionResponse>(
+ cashRequest: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof paymentsAdvanceRequestsSpentTotal>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPaymentsAdvanceRequestsSpentTotalSuspenseQueryOptions(cashRequest,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

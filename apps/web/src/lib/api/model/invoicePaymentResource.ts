@@ -19,6 +19,12 @@ export interface InvoicePaymentResource {
   reference: string | null;
   /** @nullable */
   notes: string | null;
+  /** @nullable */
+  transactionType: string | null;
+  /** @nullable */
+  cashRequestId: string | null;
+  /** @nullable */
+  cashRequestCode?: string | null;
   isAuto: boolean;
   /** @nullable */
   createdBy?: string | null;

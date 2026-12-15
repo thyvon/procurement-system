@@ -533,6 +533,21 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
       lines: current.lines.filter((_, i) => i !== index),
     }));
 
+  const copyLine = (index: number) =>
+    setForm((current) => {
+      const source = current.lines[index];
+      if (!source) return current;
+
+      return {
+        ...current,
+        lines: [
+          ...current.lines.slice(0, index + 1),
+          { ...source },
+          ...current.lines.slice(index + 1),
+        ],
+      };
+    });
+
   // ePurchase supplier pick fills the whole supplier block, mirroring the
   // evaluation matrix: name, code, phone and address come from the
   // directory; phone/address are read-only on this branch.
@@ -1385,7 +1400,9 @@ export function InvoiceForm({ branch, invoiceId, onBack }: InvoiceFormProps) {
               rowKey={(_, index) => String(index)}
               showIndex
               disabled={locked}
+              onCopy={copyLine}
               onRemove={removeLine}
+              copyLabel={t("duplicateLine")}
               removeLabel={t("removeLine")}
               summary={[
                 {

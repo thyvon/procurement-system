@@ -4,10 +4,10 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { PaymentsCashClearancesStore201Data } from './paymentsCashClearancesStore201Data';
+import type { CashClearanceResource } from './cashClearanceResource';
 
 export type PaymentsCashClearancesStore201 = {
-  data: PaymentsCashClearancesStore201Data;
+  data: CashClearanceResource;
   /** @nullable */
   meta: null;
 };

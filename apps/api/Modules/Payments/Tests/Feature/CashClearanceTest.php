@@ -2,9 +2,12 @@
 
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
+use Modules\Invoices\Models\Invoice;
+use Modules\Invoices\Models\InvoiceLine;
 use Modules\Organization\Models\Entity;
 use Modules\Payments\Models\CashClearance;
 use Modules\Payments\Models\CashRequest;
+use Modules\Payments\Services\CashClearanceService;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -22,30 +25,12 @@ beforeEach(function () {
     $this->staff->assignRole('staff');
 });
 
-function clearanceLine(array $overrides = []): array
-{
-    return array_replace_recursive([
-        'invoice_date' => '2026-06-15',
-        'description' => 'A4 Paper',
-        'vendor' => 'Acme Trading',
-        'campus' => 'CEN',
-        'division' => 'FIN',
-        'department' => 'ACC',
-        'uom' => 'box',
-        'qty' => 10,
-        'unit_price_usd' => 15,
-        'discount_usd' => 4,
-        'vat_usd' => 0,
-    ], $overrides);
-}
-
 function clearancePayload(string $cashRequestId, array $overrides = []): array
 {
     return array_replace_recursive([
         'cash_request_id' => $cashRequestId,
         'clearance_date' => '2026-06-15',
         'exchange_rate' => 1,
-        'lines' => [clearanceLine()],
     ], $overrides);
 }
 
@@ -116,7 +101,7 @@ it('refuses to clear a source that is not petty cash', function () {
         ->and(CashClearance::query()->count())->toBe(0);
 });
 
-it('creates a clearance against an approved request with recomputed totals', function () {
+it('creates a draft clearance header without stored lines', function () {
     $request = approvedCashRequest(['total_usd' => 500]);
 
     $response = storeCashClearance($request->getKey())->assertStatus(201);
@@ -129,72 +114,47 @@ it('creates a clearance against an approved request with recomputed totals', fun
         ->assertJsonPath('data.cashRequestId', $request->getKey())
         ->assertJsonPath('data.cashRequestCode', $request->code)
         ->assertJsonPath('data.clearanceDate', '2026-06-15')
-        // 10 × 15 − 4 + 0 = 146; 500 − 146 = 354.
-        ->assertJsonPath('data.totalUsd', 146)
+        ->assertJsonPath('data.totalUsd', 0)
         ->assertJsonPath('data.requestAmountUsd', 500)
-        ->assertJsonPath('data.balanceUsd', 354)
-        ->assertJsonCount(1, 'data.lines')
-        ->assertJsonPath('data.lines.0.amountUsd', 146);
+        ->assertJsonPath('data.balanceUsd', 0)
+        ->assertJsonCount(0, 'data.lines');
 
     expect($response->json('data.code'))->toMatch('/^PCC-\d{6}-\d{4}$/')
         ->and(CashClearance::query()->count())->toBe(1);
 });
 
-it('includes vat and nets the discount in the line amount', function () {
+it('never stores client-supplied line payloads', function () {
     $request = approvedCashRequest(['total_usd' => 500]);
 
     $response = storeCashClearance($request->getKey(), [
-        'lines' => [[
-            'qty' => 10,
-            'unit_price_usd' => 1,
-            'discount_usd' => 1,
-            'vat_usd' => 0,
-        ]],
+        'lines' => [['description' => 'Client line']],
     ])->assertStatus(201);
 
-    // 10 × 1 − 1 + 0 = 9; 500 − 9 = 491.
     $response
-        ->assertJsonPath('data.lines.0.amountUsd', 9)
-        ->assertJsonPath('data.totalUsd', 9)
-        ->assertJsonPath('data.balanceUsd', 491);
+        ->assertJsonCount(0, 'data.lines')
+        ->assertJsonPath('data.totalUsd', 0)
+        ->assertJsonPath('data.balanceUsd', 0);
 });
 
-it('blocks a clearance that would exceed its cash request amount', function () {
+it('creates a header with zero totals even when client line values are present', function () {
     $request = approvedCashRequest(['total_usd' => 100]);
 
-    // Create path: the default line spends 146 against 100 approved.
-    $response = storeCashClearance($request->getKey())
-        ->assertStatus(422)
-        ->assertJsonPath('statusCode', 422)
-        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['lines']]);
-
-    expect($response->json('errors.lines.0'))
-        ->toContain($request->code)
-        ->toContain('146.00')
-        ->toContain('100.00')
-        ->and(CashClearance::query()->count())->toBe(0);
-
-    // Update path: growing an existing draft past the amount rolls back.
-    $id = storeCashClearance($request->getKey(), [
-        'lines' => [clearanceLine(['qty' => 4, 'unit_price_usd' => 25, 'discount_usd' => 0])],
+    storeCashClearance($request->getKey(), [
+        'lines' => [['qty' => 99, 'unit_price_usd' => 99]],
     ])
         ->assertStatus(201)
-        ->json('data.id');
-
-    $this->actingAs($this->admin, 'sanctum')
-        ->patchJson("/api/v1/payments/cash-clearances/{$id}", clearancePayload($request->getKey()))
-        ->assertStatus(422)
-        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['lines']]);
-
-    expect((float) CashClearance::query()->findOrFail($id)->total_usd)->toBe(100.0);
+        ->assertJsonCount(0, 'data.lines')
+        ->assertJsonPath('data.totalUsd', 0)
+        ->assertJsonPath('data.balanceUsd', 0);
 });
 
-it('allows a clearance that exactly consumes the request amount', function () {
+it('keeps the request amount on a header-only clearance', function () {
     $request = approvedCashRequest(['total_usd' => 146]);
 
     storeCashClearance($request->getKey())
         ->assertStatus(201)
-        ->assertJsonPath('data.totalUsd', 146)
+        ->assertJsonPath('data.totalUsd', 0)
+        ->assertJsonPath('data.requestAmountUsd', 146)
         ->assertJsonPath('data.balanceUsd', 0);
 });
 
@@ -221,63 +181,138 @@ it('allows only one final clearance per cash request until the first is deleted'
         ->and(CashClearance::onlyTrashed()->count())->toBe(1);
 });
 
-it('updates a draft clearance by replacing the lines and recomputing totals', function () {
+it('updates draft header fields without storing lines', function () {
     $request = approvedCashRequest(['total_usd' => 500]);
     $id = storeCashClearance($request->getKey())->json('data.id');
 
-    $payload = clearancePayload($request->getKey(), ['clearance_date' => '2026-06-20']);
-    $payload['lines'] = [clearanceLine([
-        'description' => 'Stapler',
-        'qty' => 3,
-        'unit_price_usd' => 10,
-        'discount_usd' => 0,
-        'vat_usd' => 0,
-    ])];
+    $payload = [
+        'clearance_date' => '2026-06-20',
+        'exchange_rate' => 4000,
+    ];
 
     $this->actingAs($this->admin, 'sanctum')
         ->patchJson("/api/v1/payments/cash-clearances/{$id}", $payload)
         ->assertOk()
         ->assertJsonPath('data.clearanceDate', '2026-06-20')
-        ->assertJsonCount(1, 'data.lines')
-        ->assertJsonPath('data.lines.0.description', 'Stapler')
-        ->assertJsonPath('data.lines.0.amountUsd', 30)
-        ->assertJsonPath('data.totalUsd', 30)
-        ->assertJsonPath('data.balanceUsd', 470);
+        ->assertJsonPath('data.exchangeRate', 4000)
+        ->assertJsonCount(0, 'data.lines')
+        ->assertJsonPath('data.totalUsd', 0)
+        ->assertJsonPath('data.balanceUsd', 0);
 
     $clearance = CashClearance::query()->with('lines')->findOrFail($id);
 
-    expect($clearance->lines)->toHaveCount(1)
-        ->and((float) $clearance->total_usd)->toBe(30.0)
-        ->and((float) $clearance->balance_usd)->toBe(470.0);
+    expect($clearance->lines)->toHaveCount(0)
+        ->and((float) $clearance->total_usd)->toBe(0.0)
+        ->and((float) $clearance->balance_usd)->toBe(0.0);
 });
 
-it('re-runs the approved-source and one-clearance guards on update', function () {
+it('updates only header fields and keeps the original request link', function () {
     $first = approvedCashRequest(['total_usd' => 500]);
     $second = approvedCashRequest(['total_usd' => 700]);
-    $draftSource = CashRequest::factory()->create([
-        'entity_id' => $this->entity->getKey(),
-        'created_by' => $this->admin->getKey(),
-        'total_usd' => 300,
-    ]);
-
     $id = storeCashClearance($first->getKey())->json('data.id');
 
-    // Repointing onto an approved request that already has a clearance.
-    storeCashClearance($second->getKey())->assertStatus(201);
-
     $this->actingAs($this->admin, 'sanctum')
-        ->patchJson("/api/v1/payments/cash-clearances/{$id}", clearancePayload($second->getKey()))
-        ->assertStatus(422)
-        ->assertJsonPath('statusCode', 422)
-        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['cash_request_id']]);
-
-    // Repointing onto an unapproved source is refused on update too.
-    $this->actingAs($this->admin, 'sanctum')
-        ->patchJson("/api/v1/payments/cash-clearances/{$id}", clearancePayload($draftSource->getKey()))
-        ->assertStatus(422)
-        ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors' => ['cash_request_id']]);
+        ->patchJson("/api/v1/payments/cash-clearances/{$id}", [
+            'clearance_date' => '2026-06-20',
+            'exchange_rate' => 4000,
+            'cash_request_id' => $second->getKey(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.cashRequestId', $first->getKey())
+        ->assertJsonPath('data.clearanceDate', '2026-06-20');
 
     expect(CashClearance::query()->findOrFail($id)->cash_request_id)->toBe($first->getKey());
+});
+
+it('shows linked invoice items from the source while the clearance is draft', function () {
+    $request = approvedCashRequest(['total_usd' => 500]);
+    $invoice = Invoice::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $request->getKey(),
+        'cash_reference' => $request->code,
+        'invoice_date' => '2026-06-10',
+        'invoice_number' => 'INV-2026-001',
+        'supplier_name' => 'Acme Trading',
+        'supplier_phone' => '012345678',
+    ]);
+    $line = InvoiceLine::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'description' => 'A4 Paper',
+        'po_ref' => 'PO-CCV-20260915-001',
+        'item_code' => 'ITEM-A4',
+        'uom' => 'box',
+        'campus' => 'CEN',
+        'division' => 'FIN',
+        'department' => 'ACC',
+        'qty' => 10,
+        'unit_price' => 3,
+        'discount' => 0,
+        'line_total' => 30,
+        'position' => 0,
+    ]);
+    $clearance = CashClearance::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'cash_request_id' => $request->getKey(),
+        'created_by' => $this->admin->getKey(),
+    ]);
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->getJson("/api/v1/payments/cash-clearances/{$clearance->getKey()}")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.lines')
+        ->assertJsonPath('data.lines.0.id', $line->getKey())
+        ->assertJsonPath('data.lines.0.invoiceNumber', 'INV-2026-001')
+        ->assertJsonPath('data.lines.0.description', 'A4 Paper')
+        ->assertJsonPath('data.lines.0.poRef', 'PO-CCV-20260915-001')
+        ->assertJsonPath('data.lines.0.itemCode', 'ITEM-A4')
+        ->assertJsonPath('data.lines.0.amountUsd', 30);
+
+    expect($clearance->lines()->count())->toBe(0);
+});
+
+it('snapshots current linked invoice items on submit', function () {
+    $request = approvedCashRequest(['total_usd' => 500]);
+    $invoice = Invoice::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $request->getKey(),
+        'cash_reference' => $request->code,
+        'invoice_date' => '2026-06-10',
+        'invoice_number' => 'INV-2026-001',
+        'supplier_name' => 'Acme Trading',
+    ]);
+    InvoiceLine::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'description' => 'A4 Paper',
+        'po_ref' => 'PO-CCV-20260915-001',
+        'item_code' => 'ITEM-A4',
+        'uom' => 'box',
+        'campus' => 'CEN',
+        'division' => 'FIN',
+        'department' => 'ACC',
+        'qty' => 3,
+        'unit_price' => 10,
+        'discount' => 0,
+        'line_total' => 30,
+        'position' => 0,
+    ]);
+    $clearance = CashClearance::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'cash_request_id' => $request->getKey(),
+        'created_by' => $this->admin->getKey(),
+    ]);
+
+    $snapshotted = app(CashClearanceService::class)->snapshotForSubmit($clearance, $this->admin);
+
+    expect($snapshotted->lines()->count())->toBe(1)
+        ->and($snapshotted->lines()->first()->invoice_number)->toBe('INV-2026-001')
+        ->and($snapshotted->lines()->first()->po_ref)->toBe('PO-CCV-20260915-001')
+        ->and($snapshotted->lines()->first()->item_code)->toBe('ITEM-A4')
+        ->and((float) $snapshotted->total_usd)->toBe(30.0)
+        ->and((float) $snapshotted->balance_usd)->toBe(470.0);
 });
 
 it('cancels a draft clearance and blocks deleting it afterwards', function () {

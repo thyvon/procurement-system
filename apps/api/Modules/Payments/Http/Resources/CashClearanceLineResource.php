@@ -15,7 +15,10 @@ class CashClearanceLineResource extends JsonResource
      * @return array{
      *     id: string,
      *     invoiceDate: string|null,
+     *     invoiceNumber: string|null,
      *     prRef: string|null,
+     *     poRef: string|null,
+     *     itemCode: string|null,
      *     purchaser: string|null,
      *     description: string,
      *     vendor: string,
@@ -37,7 +40,10 @@ class CashClearanceLineResource extends JsonResource
         return [
             'id' => $this->id,
             'invoiceDate' => $this->invoice_date?->format('Y-m-d'),
+            'invoiceNumber' => $this->invoice_number,
             'prRef' => $this->pr_ref,
+            'poRef' => $this->po_ref,
+            'itemCode' => $this->item_code,
             'purchaser' => $this->purchaser,
             'description' => $this->description,
             'vendor' => $this->vendor,

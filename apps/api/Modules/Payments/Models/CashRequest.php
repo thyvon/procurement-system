@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Invoices\Models\Invoice;
 use Modules\Payments\Database\Factories\CashRequestFactory;
@@ -106,6 +107,14 @@ class CashRequest extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class, 'cash_request_id');
+    }
+
+    /**
+     * @return HasOne<CashClearance, $this>
+     */
+    public function cashClearance(): HasOne
+    {
+        return $this->hasOne(CashClearance::class);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Modules\Invoices\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\MissingValue;
 use Modules\Invoices\Models\InvoicePayment;
 
 /**
@@ -22,6 +23,9 @@ class InvoicePaymentResource extends JsonResource
      *     method: string|null,
      *     reference: string|null,
      *     notes: string|null,
+     *     transactionType: string|null,
+     *     cashRequestId: string|null,
+     *     cashRequestCode: MissingValue|string|null,
      *     isAuto: bool,
      *     createdBy: string|null,
      *     createdById: int|null,
@@ -39,6 +43,9 @@ class InvoicePaymentResource extends JsonResource
             'method' => $this->method,
             'reference' => $this->reference,
             'notes' => $this->notes,
+            'transactionType' => $this->transaction_type,
+            'cashRequestId' => $this->cash_request_id,
+            'cashRequestCode' => $this->whenLoaded('cashRequest', fn () => $this->cashRequest?->code),
             'isAuto' => (bool) $this->is_auto,
             'createdBy' => $this->whenLoaded('creator', fn () => $this->creator?->name),
             'createdById' => $this->created_by,

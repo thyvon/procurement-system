@@ -19,6 +19,7 @@ use Modules\Payments\Database\Factories\AdvanceLiquidationLineFactory;
     'currency',
     'amount',
     'amount_usd',
+    'is_source',
 ])]
 class AdvanceLiquidationLine extends Model
 {
@@ -34,6 +35,7 @@ class AdvanceLiquidationLine extends Model
         return [
             'amount' => 'decimal:6',
             'amount_usd' => 'decimal:6',
+            'is_source' => 'boolean',
         ];
     }
 

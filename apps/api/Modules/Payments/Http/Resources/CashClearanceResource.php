@@ -13,6 +13,17 @@ use Modules\Payments\Models\CashClearance;
  */
 class CashClearanceResource extends JsonResource
 {
+    private ?array $sourceLines = null;
+
+    /**
+     * @param  array<int, array<string, mixed>>|null  $sourceLines
+     */
+    public function __construct($resource, mixed $sourceLines = null)
+    {
+        parent::__construct($resource);
+        $this->sourceLines = is_array($sourceLines) ? $sourceLines : null;
+    }
+
     /**
      * @return array{
      *     id: string,
@@ -47,9 +58,11 @@ class CashClearanceResource extends JsonResource
             'updatedAt' => $this->updated_at?->format('Y-m-d H:i'),
             'createdBy' => $this->whenLoaded('creator', fn () => $this->creator?->name),
             'createdById' => $this->created_by,
-            'lines' => $this->relationLoaded('lines')
-                ? CashClearanceLineResource::collection($this->lines)
-                : new MissingValue,
+            'lines' => $this->sourceLines !== null
+                ? $this->sourceLines
+                : ($this->relationLoaded('lines')
+                    ? CashClearanceLineResource::collection($this->lines)
+                    : new MissingValue),
         ];
     }
 }

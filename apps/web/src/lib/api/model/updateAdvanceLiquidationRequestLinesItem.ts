@@ -12,4 +12,5 @@ export type UpdateAdvanceLiquidationRequestLinesItem = {
   currency?: UpdateAdvanceLiquidationRequestLinesItemCurrency;
   /** @minimum 0 */
   amount: number;
+  is_source?: boolean;
 };

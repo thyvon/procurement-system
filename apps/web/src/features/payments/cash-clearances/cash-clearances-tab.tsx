@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
-import { Ban, Eye, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Ban, Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import {
   paymentsCashClearancesDestroy,
   paymentsCashClearancesIndex,
@@ -345,14 +345,6 @@ export function CashClearancesTab() {
         ]}
         filterPlaceholder={tt("allStatuses")}
         searchPlaceholder={tt("searchPlaceholder")}
-        toolbar={
-          canManage ? (
-            <Button type="button" onClick={() => router.push("/payments/cash-clearances/new")}>
-              <Plus className="mr-2 size-4" />
-              {tn("newTitle")}
-            </Button>
-          ) : null
-        }
       />
 
       <Dialog

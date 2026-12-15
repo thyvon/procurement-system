@@ -14,6 +14,7 @@ use Modules\Payments\Models\CashClearance;
 use Modules\Payments\Models\CashClearanceLine;
 use Modules\Payments\Models\CashRequest;
 use Modules\Payments\Models\CashRequestLine;
+use Modules\Payments\Services\CashClearanceService;
 use Modules\PurchaseOrders\Models\Evaluation;
 use Modules\PurchaseOrders\Models\EvaluationItem;
 use Modules\PurchaseOrders\Models\EvaluationQuotation;
@@ -26,6 +27,8 @@ use Modules\PurchaseOrders\Models\EvaluationQuotation;
  */
 class ApprovalSubjectRegistry
 {
+    public function __construct(private readonly CashClearanceService $clearances) {}
+
     /**
      * `currency_column`/`exchange_rate_column` mark subjects recorded in a
      * non-USD currency (Cambodia runs USD + KHR); their amount converts to
@@ -171,6 +174,21 @@ class ApprovalSubjectRegistry
                 'status' => "A document with status '{$status}' cannot be submitted for approval.",
             ]);
         }
+    }
+
+    /**
+     * Subject-specific work that must happen before the approval amount and
+     * document snapshot are read. Cash clearances freeze linked-invoice
+     * rows at this point; every other subject is unchanged.
+     */
+    public function prepareForSubmit(string $subjectType, Model $subject, User $user): void
+    {
+        if ($subjectType !== 'cash_clearance') {
+            return;
+        }
+
+        /** @var CashClearance $subject */
+        $this->clearances->snapshotForSubmit($subject, $user);
     }
 
     public function amount(string $subjectType, Model $subject): float

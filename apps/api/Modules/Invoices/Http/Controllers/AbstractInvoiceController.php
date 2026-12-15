@@ -84,7 +84,7 @@ abstract class AbstractInvoiceController extends Controller
         $this->ensureOwned($invoice);
         $this->authorize('view', $invoice);
 
-        return new InvoiceResource($invoice->load(['lines', 'creator', 'payments.creator']));
+        return new InvoiceResource($invoice->load(['lines', 'creator', 'payments.creator', 'payments.cashRequest']));
     }
 
     public function update(UpdateInvoiceRequest $request, Invoice $invoice): InvoiceResource

@@ -110,7 +110,6 @@ class ApprovalService
     {
         return DB::transaction(function () use ($subjectType, $subjectId, $assignees, $user): ApprovalRequest {
             $subject = $this->subjects->find($subjectType, $subjectId);
-            $amount = $this->subjects->amount($subjectType, $subject);
 
             $pendingExists = ApprovalRequest::query()
                 ->where('subject_type', $subjectType)
@@ -125,6 +124,9 @@ class ApprovalService
             }
 
             $this->subjects->ensureSubmittable($subjectType, $subject);
+            $this->subjects->prepareForSubmit($subjectType, $subject, $user);
+
+            $amount = $this->subjects->amount($subjectType, $subject);
 
             [$setting, $flow] = $this->resolveFlow($subjectType, $amount);
 

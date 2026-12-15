@@ -4,13 +4,10 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { StoreCashClearanceRequestLinesItem } from './storeCashClearanceRequestLinesItem';
 
 export interface StoreCashClearanceRequest {
-  cash_request_id: string;
   clearance_date: string;
   /** @nullable */
   exchange_rate?: number | null;
-  /** @minItems 1 */
-  lines: StoreCashClearanceRequestLinesItem[];
+  cash_request_id: string;
 }

@@ -23,5 +23,6 @@ export interface CashClearanceResource {
   createdBy?: string | null;
   /** @nullable */
   createdById: number | null;
-  lines?: CashClearanceLineResource[];
+  /** @nullable */
+  lines?: CashClearanceLineResource[] | null;
 }

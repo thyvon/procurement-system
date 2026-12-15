@@ -9,8 +9,11 @@ use Modules\Approvals\Models\ApprovalSetting;
 use Modules\Approvals\Models\ApprovalStep;
 use Modules\Approvals\Models\TocaEntry;
 use Modules\Approvals\Services\ApprovalSubjectRegistry;
+use Modules\Invoices\Models\Invoice;
+use Modules\Invoices\Models\InvoiceLine;
 use Modules\Organization\Models\Entity;
 use Modules\Payments\Listeners\SyncPaymentApprovalStatus;
+use Modules\Payments\Models\CashClearance;
 use Modules\Payments\Models\CashRequest;
 use Spatie\Permission\Models\Role;
 
@@ -112,6 +115,72 @@ function paymentsApprovalsSubmit(string $subjectId, array $assignees, ?User $use
         'subject_id' => $subjectId,
         'assignees' => $assignees,
     ]);
+}
+
+function paymentsCashClearanceSubmit(string $subjectId, array $assignees, ?User $user = null): TestResponse
+{
+    $user ??= test()->admin;
+
+    return test()->actingAs($user, 'sanctum')->postJson('/api/v1/approvals/requests', [
+        'subject_type' => 'cash_clearance',
+        'subject_id' => $subjectId,
+        'assignees' => $assignees,
+    ]);
+}
+
+function configureCashClearanceApproval(): void
+{
+    $setting = ApprovalSetting::create([
+        'entity_id' => test()->entity->getKey(),
+        'subject_type' => 'cash_clearance',
+        'name' => 'Cash Clearance Approval',
+        'is_active' => true,
+    ]);
+
+    $flow = ApprovalFlow::create([
+        'entity_id' => test()->entity->getKey(),
+        'approval_setting_id' => $setting->getKey(),
+        'code' => 'cash-clearance-test',
+        'name' => 'Test flow',
+        'min_amount' => 0,
+        'max_amount' => null,
+        'is_active' => true,
+    ]);
+
+    foreach ([
+        [1, 'requested', 'Requested By', ApprovalStep::MODE_RECORD, null],
+        [2, 'checked', 'Checked By', ApprovalStep::MODE_DECIDE, ['approve', 'reject', 'return']],
+        [3, 'approved', 'Approved By', ApprovalStep::MODE_DECIDE, ['approve', 'reject', 'return']],
+    ] as [$position, $key, $label, $mode, $actions]) {
+        ApprovalStep::create([
+            'entity_id' => test()->entity->getKey(),
+            'approval_flow_id' => $flow->getKey(),
+            'position' => $position,
+            'key' => $key,
+            'label' => $label,
+            'action_mode' => $mode,
+            'allowed_actions' => $actions,
+            'show_on_print' => true,
+        ]);
+    }
+
+    $firstEntry = TocaEntry::create([
+        'entity_id' => test()->entity->getKey(),
+        'name' => 'Cash clearance first approver band',
+        'subject_type' => 'cash_clearance',
+        'min_amount' => 0,
+        'max_amount' => 1000,
+    ]);
+    $firstEntry->users()->attach(test()->firstApprover);
+
+    $secondEntry = TocaEntry::create([
+        'entity_id' => test()->entity->getKey(),
+        'name' => 'Cash clearance second approver band',
+        'subject_type' => 'cash_clearance',
+        'min_amount' => 0,
+        'max_amount' => null,
+    ]);
+    $secondEntry->users()->attach(test()->secondApprover);
 }
 
 function paymentsApprovalsAct(ApprovalRequest $request, string $action, User $user): TestResponse
@@ -251,6 +320,57 @@ it('walks a cash request through approval and syncs its status', function () {
         ->assertJsonPath('data.status', 'approved');
 
     expect($request->fresh()->decided_at)->not->toBeNull();
+});
+
+it('snapshots linked invoice items when a cash clearance is submitted', function () {
+    $request = CashRequest::factory()->approved()->create([
+        'entity_id' => $this->entity->getKey(),
+        'type' => CashRequest::TYPE_PETTY_CASH,
+        'created_by' => $this->admin->getKey(),
+        'total_usd' => 500,
+    ]);
+    $invoice = Invoice::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'transaction_type' => Invoice::TRANSACTION_TYPE_PETTY_CASH,
+        'cash_request_id' => $request->getKey(),
+        'cash_reference' => $request->code,
+        'invoice_date' => '2026-06-10',
+        'supplier_name' => 'Acme Trading',
+    ]);
+    InvoiceLine::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'invoice_id' => $invoice->getKey(),
+        'description' => 'A4 Paper',
+        'uom' => 'box',
+        'campus' => 'CEN',
+        'division' => 'FIN',
+        'department' => 'ACC',
+        'qty' => 3,
+        'unit_price' => 10,
+        'discount' => 0,
+        'line_total' => 30,
+        'position' => 0,
+    ]);
+    $clearance = CashClearance::factory()->create([
+        'entity_id' => $this->entity->getKey(),
+        'cash_request_id' => $request->getKey(),
+        'created_by' => $this->admin->getKey(),
+    ]);
+
+    configureCashClearanceApproval();
+
+    paymentsCashClearanceSubmit($clearance->getKey(), paymentsApprovalsAssignees())
+        ->assertStatus(201)
+        ->assertJsonPath('data.subjectType', 'cash_clearance')
+        ->assertJsonPath('data.subjectId', $clearance->getKey())
+        ->assertJsonPath('data.amountSnapshot', '30.000000');
+
+    $clearance->refresh();
+
+    expect($clearance->status)->toBe(CashClearance::STATUS_IN_REVIEW)
+        ->and($clearance->lines()->count())->toBe(1)
+        ->and((float) $clearance->total_usd)->toBe(30.0)
+        ->and((float) $clearance->balance_usd)->toBe(470.0);
 });
 
 it('maps approval outcomes onto the payment document status vocabulary', function () {

@@ -37,6 +37,7 @@ trait ValidatesAdvanceLiquidationPayload
             'lines.*.description' => ['required', 'string', 'max:255'],
             'lines.*.currency' => ['sometimes', 'string', Rule::in(Currency::CODES)],
             'lines.*.amount' => ['required', 'numeric', 'min:0'],
+            'lines.*.is_source' => ['sometimes', 'boolean'],
         ];
     }
 

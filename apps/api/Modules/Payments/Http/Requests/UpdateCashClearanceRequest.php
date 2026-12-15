@@ -23,4 +23,12 @@ class UpdateCashClearanceRequest extends FormRequest
     {
         return $this->cashClearanceRules();
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function cashClearanceData(): array
+    {
+        return $this->cashClearanceHeaderData();
+    }
 }
