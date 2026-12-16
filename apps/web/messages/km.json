@@ -74,6 +74,10 @@
     "approvals": "ការអនុម័ត",
     "telegram": "តេឡេក្រាម",
     "reports": "របាយការណ៍",
+    "reportsOverview": "ទិដ្ឋភាពទូទៅ",
+    "reportsPettyCash": "របាយការណ៍ថវិការតូច",
+    "reportsAdvance": "របាយការណ៍ទូទាត់ជាមុន",
+    "reportsCredit": "របាយការណ៍ឥណទាន",
     "settings": "ការកំណត់"
   },
   "organization": {
@@ -1306,6 +1310,65 @@
       "save": "រក្សាទុក",
       "saving": "កំពុងរក្សាទុក...",
       "cancel": "បោះបង់"
+    }
+  },
+  "reports": {
+    "title": "របាយការណ៍ចំណាយ",
+    "subtitle": "សំណើសាច់ប្រាក់ ជាមួយចំនួនទឹកប្រាក់វិក័យប័ត្រនិងការចំណាយ",
+    "titles": {
+      "overview": "របាយការណ៍ចំណាយ",
+      "petty_cash": "របាយការណ៍ថវិការតូច",
+      "advance": "របាយការណ៍ទូទាត់ជាមុន",
+      "credit": "របាយការណ៍ឥណទាន"
+    },
+    "searchPlaceholder": "ស្វែងរកកូដ សាខា ផ្នែក...",
+    "dateFrom": "ពី",
+    "dateTo": "ដល់",
+    "clearFilters": "សម្អាតតម្រង់",
+    "loadFailed": "មិនអាចទាញយករបាយការណ៍ចំណាយបាន។",
+    "columns": {
+      "code": "កូដ",
+      "type": "ប្រភេទ",
+      "status": "ស្ថានភាព",
+      "campus": "សាខា",
+      "division": "ផ្នែក",
+      "department": "នាយកដ្ឋាន",
+      "requestDate": "ថ្ងៃស្នើសុំ",
+      "requestedUsd": "ស្នើសុំ (USD)",
+      "invoicedUsd": "វិក្កយបត្រ (USD)",
+      "spentUsd": "ចំណាយ (USD)",
+      "remainingUsd": "នៅសល់ (USD)"
+    },
+    "summary": {
+      "requestedUsd": "សរុបស្នើសុំ",
+      "invoicedUsd": "សរុបវិក្កយបត្រ",
+      "spentUsd": "សរុបចំណាយ",
+      "remainingUsd": "នៅសល់"
+    },
+    "types": {
+      "all": "ប្រភេទទាំងអស់",
+      "petty_cash": "ថវិការតូច",
+      "advance": "ទូទាត់ជាមុន",
+      "cash": "សាច់ប្រាក់",
+      "credit": "ឥណទាន"
+    },
+    "lines": {
+      "invoice": "វិក្កយបត្រ",
+      "date": "ថ្ងៃវិក្កយបត្រ",
+      "itemCode": "លេខវត្ថុ",
+      "description": "ការពិពណ៌នា",
+      "vendor": "អ្នកផ្គត់ផ្គង់",
+      "qty": "ចំនួន",
+      "uom": "ឯកតា",
+      "unitPriceUsd": "តម្លៃឯកតា",
+      "discountUsd": "បញ្ចុះតម្លៃ",
+      "vatUsd": "អាករ",
+      "amountUsd": "ចំនួនទឹកប្រាក់",
+      "allocatedPaidUsd": "បានចំណាយ",
+      "noLines": "មិនមានបន្ទាត់វិក្កយបត្រសម្រាប់សំណើនេះទេ។",
+      "expand": "បង្ហាញបន្ទាត់វិក្កយបត្រ",
+      "collapse": "លាក់បន្ទាត់វិក្កយបត្រ",
+      "loadFailed": "មិនអាចទាញយកបន្ទាត់វិក្កយបត្របាន។"
     }
   },
   "profile": {

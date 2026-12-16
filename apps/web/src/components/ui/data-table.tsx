@@ -7,7 +7,9 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type ColumnVisibilityState,
+  type ExpandedState,
   type PaginationState,
+  type Row,
   type RowData,
   type SortingState,
   type TableOptions,
@@ -61,6 +63,12 @@ interface DataTableProps<TData extends RowData> {
   serverSearch?: DataTableServerSearch
   /** In-flight server request (e.g. query.isFetching) — shows a centered spinner over the table. */
   loading?: boolean
+  /**
+   * Renders an expandable detail row under each expanded row (row ids reset
+   * when `data` changes, e.g. on a page/filter update). Rows only become
+   * expandable when this prop is provided.
+   */
+  renderSubRow?: (row: Row<DataTableFeatures, TData>) => React.ReactNode
 }
 
 export function DataTable<TData extends RowData>({
@@ -77,6 +85,7 @@ export function DataTable<TData extends RowData>({
   serverPagination,
   serverSearch,
   loading = false,
+  renderSubRow,
 }: DataTableProps<TData>) {
   const t = useTranslations("common")
   const [sorting, setSorting] = React.useState<SortingState>([])
@@ -85,6 +94,16 @@ export function DataTable<TData extends RowData>({
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
+  const [expanded, setExpanded] = React.useState<ExpandedState>({})
+
+  // Row ids are index-based, so expansion never survives a data swap
+  // (new page, filter, or search) — adjusted during render per
+  // https://react.dev/learn/you-might-not-need-an-effect
+  const [prevData, setPrevData] = React.useState(data)
+  if (prevData !== data) {
+    setPrevData(data)
+    setExpanded({})
+  }
 
   // Toolbar status filter (parent-owned via filterValue) merged into the
   // columnFilters state. Its id is always excluded from the internal state so
@@ -112,6 +131,7 @@ export function DataTable<TData extends RowData>({
       columnFilters: mergedColumnFilters,
       columnVisibility,
       rowSelection,
+      ...(renderSubRow ? { expanded } : {}),
       ...(serverPagination
         ? {
             pagination: {
@@ -139,6 +159,12 @@ export function DataTable<TData extends RowData>({
               perPage: next.pageSize,
             })
           },
+        }
+      : {}),
+    ...(renderSubRow
+      ? {
+          getRowCanExpand: () => true,
+          onExpandedChange: setExpanded,
         }
       : {}),
   }
@@ -194,16 +220,28 @@ export function DataTable<TData extends RowData>({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      <FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
+                <React.Fragment key={row.id}>
+                  <TableRow
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        <FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {renderSubRow && row.getIsExpanded() ? (
+                    <TableRow
+                      data-state="expanded"
+                      id={`sub-${row.id}`}
+                      className="bg-muted/30"
+                    >
+                      <TableCell colSpan={columns.length} className="p-0">
+                        {renderSubRow(row)}
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </React.Fragment>
               ))
             ) : (
               <TableRow>

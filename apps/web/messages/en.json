@@ -74,6 +74,10 @@
     "approvals": "Approvals",
     "telegram": "Telegram",
     "reports": "Reports",
+    "reportsOverview": "Overview",
+    "reportsPettyCash": "Petty Cash Report",
+    "reportsAdvance": "Advance Report",
+    "reportsCredit": "Credit Report",
     "settings": "Settings"
   },
   "organization": {
@@ -1307,6 +1311,65 @@
       "save": "Save",
       "saving": "Saving...",
       "cancel": "Cancel"
+    }
+  },
+  "reports": {
+    "title": "Spent Report",
+    "subtitle": "Cash requests with invoiced and spent totals",
+    "titles": {
+      "overview": "Spent Report",
+      "petty_cash": "Petty Cash Report",
+      "advance": "Advance Report",
+      "credit": "Credit Report"
+    },
+    "searchPlaceholder": "Search code, campus, division...",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "clearFilters": "Clear filters",
+    "loadFailed": "Could not load the spent report.",
+    "columns": {
+      "code": "Code",
+      "type": "Type",
+      "status": "Status",
+      "campus": "Campus",
+      "division": "Division",
+      "department": "Department",
+      "requestDate": "Request Date",
+      "requestedUsd": "Requested",
+      "invoicedUsd": "Invoiced",
+      "spentUsd": "Spent",
+      "remainingUsd": "Remaining"
+    },
+    "summary": {
+      "requestedUsd": "Requested",
+      "invoicedUsd": "Invoiced",
+      "spentUsd": "Spent",
+      "remainingUsd": "Remaining"
+    },
+    "types": {
+      "all": "All types",
+      "petty_cash": "Petty Cash",
+      "advance": "Advance",
+      "cash": "Cash",
+      "credit": "Credit"
+    },
+    "lines": {
+      "invoice": "Invoice",
+      "date": "Date",
+      "itemCode": "Item Code",
+      "description": "Description",
+      "vendor": "Vendor",
+      "qty": "Qty",
+      "uom": "UoM",
+      "unitPriceUsd": "Unit Price",
+      "discountUsd": "Discount",
+      "vatUsd": "VAT",
+      "amountUsd": "Amount",
+      "allocatedPaidUsd": "Paid",
+      "noLines": "No invoice lines for this request.",
+      "expand": "Show invoice lines",
+      "collapse": "Hide invoice lines",
+      "loadFailed": "Could not load invoice lines."
     }
   },
   "profile": {

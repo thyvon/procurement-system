@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Invoices\Models\Invoice;
+use Modules\Invoices\Models\InvoicePayment;
 use Modules\Payments\Database\Factories\CashRequestFactory;
 
 #[Fillable([
@@ -107,6 +108,18 @@ class CashRequest extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class, 'cash_request_id');
+    }
+
+    /**
+     * Inverse of `invoice_payments.cash_request_id`: the cash actually
+     * disbursed against this request. Callers constrain status themselves
+     * (spend counts payments on non-cancelled invoices only).
+     *
+     * @return HasMany<InvoicePayment, $this>
+     */
+    public function invoicePayments(): HasMany
+    {
+        return $this->hasMany(InvoicePayment::class, 'cash_request_id');
     }
 
     /**

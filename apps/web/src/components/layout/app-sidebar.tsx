@@ -166,7 +166,18 @@ const navItems: NavItem[] = [
   { key: "requisitions", href: "#", icon: ClipboardList, enabled: false },
   { key: "approvals", href: "/approvals", icon: FileCheck2, enabled: true, permission: "approvals.view" },
   { key: "telegram", href: "/telegram", icon: Send, enabled: true, permission: "telegram.view" },
-  { key: "reports", href: "#", icon: BarChart3, enabled: false },
+  {
+    key: "reports",
+    icon: BarChart3,
+    enabled: true,
+    permission: "reports.view",
+    children: [
+      { key: "reportsOverview", href: "/reports", enabled: true },
+      { key: "reportsPettyCash", href: "/reports/petty-cash", enabled: true },
+      { key: "reportsAdvance", href: "/reports/advance", enabled: true },
+      { key: "reportsCredit", href: "/reports/credit", enabled: true },
+    ],
+  },
   { key: "settings", href: "/settings", icon: Settings, enabled: true, permission: "settings.view" },
 ];
 

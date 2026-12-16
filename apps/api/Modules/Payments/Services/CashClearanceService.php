@@ -208,14 +208,17 @@ class CashClearanceService
 
     /**
      * Suggested clearance lines for a cash request: every non-cancelled
-     * invoice linked to it (FK), flattened into the line payload the client
-     * submits. VAT lives at header level on an invoice, so it is split across
-     * that invoice's lines by net-total share (remainder on the last line),
-     * and every amount is converted to USD through the invoice's own currency
-     * and entry-time rate.
+     * invoice linked to it (the FK is authoritative — a `cash` request has
+     * no matching invoice transaction type at all), flattened into the line
+     * payload the client submits. VAT lives at header level on an invoice,
+     * so it is split across that invoice's lines by net-total share
+     * (remainder on the last line), and every amount is converted to USD
+     * through the invoice's own currency and entry-time rate.
      *
      * @return array<int, array{
      *     id: string,
+     *     invoiceId: string,
+     *     invoiceCode: string,
      *     invoiceDate: string|null,
      *     invoiceNumber: string,
      *     prRef: string|null,
@@ -242,7 +245,6 @@ class CashClearanceService
         $invoices = Invoice::query()
             ->where('entity_id', $source->entity_id)
             ->where('cash_request_id', $source->getKey())
-            ->where('transaction_type', $source->type)
             ->where('status', '!=', Invoice::STATUS_CANCELLED)
             ->with(['lines' => fn ($query) => $query->orderBy('position')])
             ->orderBy('invoice_date')
@@ -264,6 +266,8 @@ class CashClearanceService
 
                 $rows[] = [
                     'id' => (string) $line->getKey(),
+                    'invoiceId' => (string) $invoice->getKey(),
+                    'invoiceCode' => (string) $invoice->code,
                     'invoiceDate' => $invoice->invoice_date?->format('Y-m-d'),
                     'invoiceNumber' => (string) $invoice->invoice_number,
                     'prRef' => $line->pr_ref,

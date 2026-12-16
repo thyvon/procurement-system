@@ -7,6 +7,8 @@
 
 export type PaymentsPettyCashRequestsInvoiceItems200DataItem = {
   id: string;
+  invoiceId: string;
+  invoiceCode: string;
   /** @nullable */
   invoiceDate: string | null;
   invoiceNumber: string;

@@ -52,6 +52,7 @@ class PermissionSeeder extends Seeder
         'pro_purchase_invoices.manage',
         'payments.view',
         'payments.manage',
+        'reports.view',
         'approvals.view',
         'approvals.manage',
         'telegram.view',

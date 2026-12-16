@@ -11,5 +11,6 @@
     "Telegram": true,
     "Invoices": true,
     "Payments": true,
-    "EmployeeProfiles": true
+    "EmployeeProfiles": true,
+    "Reporting": true
 }
