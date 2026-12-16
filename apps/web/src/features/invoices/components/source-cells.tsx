@@ -194,7 +194,7 @@ function SourcePopupState({
     );
   }
 
-  if (query.isPending || query.isFetching) {
+  if (query.isPending || (query.isFetching && !hasData)) {
     return (
       <p
         role="status"
@@ -271,6 +271,7 @@ export function SourceDocCell({ kind, line, onPatch }: SourceDocCellProps) {
       return unwrapWithMeta<EPurchasePo[]>(response) as EPurchasePosPage;
     },
     placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -457,6 +458,7 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
   const [search, setSearch] = useState("");
   const [inputValue, setInputValue] = useState(line.itemCode ?? "");
   const [prevItemCode, setPrevItemCode] = useState(line.itemCode);
+  const [open, setOpen] = useState(false);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
   if (line.itemCode !== prevItemCode) {
@@ -484,7 +486,8 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
         await epurchasePosShow(String(headerId!), undefined, withAuth())
       );
     },
-    enabled: linked,
+    enabled: linked && open,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -536,6 +539,7 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
       return page.data;
     },
     enabled: useCatalogFallback,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -667,6 +671,7 @@ export function SourceItemCell({ line, onPatch }: SourceItemCellProps) {
       inputValue={inputValue}
       onInputValueChange={handleInputValueChange}
       onValueChange={handleValueChange}
+      onOpenChange={setOpen}
       filter={null}
       itemToStringLabel={(value) => {
         const option = options.find((d) => d.value === value);

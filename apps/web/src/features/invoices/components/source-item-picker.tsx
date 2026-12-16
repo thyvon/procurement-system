@@ -134,6 +134,7 @@ export function SourceItemPicker({
     },
     enabled: open && sourceType === "pr",
     placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
   const posQuery = useQuery({
@@ -147,6 +148,7 @@ export function SourceItemPicker({
     },
     enabled: open && sourceType === "po",
     placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -163,6 +165,7 @@ export function SourceItemPicker({
         )
       ),
     enabled: open && sourceType === "pr" && doc != null,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
   const poLinesQuery = useQuery({
@@ -176,6 +179,7 @@ export function SourceItemPicker({
         )
       ),
     enabled: open && sourceType === "po" && doc != null,
+    staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
@@ -330,7 +334,7 @@ export function SourceItemPicker({
                   }
                   className="w-full"
                 />
-                {listQuery.isFetching && (
+                {listQuery.isPending && (
                   <div
                     role="status"
                     className="absolute inset-0 z-10 flex items-center justify-center bg-background/60"
