@@ -18,9 +18,13 @@ class EPurchasePeriodAlertUserController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        // Bounded feed for the recipient picker: the dialog filters
+        // client-side, so an unbounded list would also mean an unbounded
+        // DOM. 500 covers realistic linked-Telegram populations.
         $users = User::query()
             ->whereNotNull('telegram_chat_id')
             ->orderBy('name')
+            ->limit(500)
             ->get();
 
         return ApiResponse::success(

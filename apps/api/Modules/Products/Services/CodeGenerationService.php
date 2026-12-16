@@ -2,6 +2,7 @@
 
 namespace Modules\Products\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class CodeGenerationService
@@ -13,16 +14,14 @@ class CodeGenerationService
      */
     public function next(string $prefix, string $modelClass, ?string $entityId): string
     {
-        $year = date('y');
-        $sequence = 1;
+        $needle = $prefix.'-'.date('y').'-';
+        $taken = $this->takenCodes($modelClass, $entityId, 'code', $needle);
 
+        $sequence = 1;
         do {
-            $code = $prefix.'-'.$year.'-'.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
+            $code = $needle.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
             $sequence++;
-        } while ($modelClass::withTrashed()
-            ->where('entity_id', $entityId)
-            ->where('code', $code)
-            ->exists());
+        } while (isset($taken[$code]));
 
         return $code;
     }
@@ -40,21 +39,21 @@ class CodeGenerationService
         $campus = $campus === null ? '' : trim($campus);
         $campusSegment = $campus !== '' ? Str::upper(Str::substr($campus, 0, 3)) : null;
         $dateSegment = ($date ?? now())->format('Ym');
-        $sequence = 1;
 
+        $parts = [$prefix];
+        if ($campusSegment !== null) {
+            $parts[] = $campusSegment;
+        }
+        $parts[] = $dateSegment;
+        $needle = implode('-', $parts).'-';
+
+        $taken = $this->takenCodes($modelClass, $entityId, 'code', $needle);
+
+        $sequence = 1;
         do {
-            $parts = [$prefix];
-            if ($campusSegment !== null) {
-                $parts[] = $campusSegment;
-            }
-            $parts[] = $dateSegment;
-            $parts[] = str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
-            $code = implode('-', $parts);
+            $code = $needle.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
             $sequence++;
-        } while ($modelClass::withTrashed()
-            ->where('entity_id', $entityId)
-            ->where('code', $code)
-            ->exists());
+        } while (isset($taken[$code]));
 
         return $code;
     }
@@ -69,16 +68,30 @@ class CodeGenerationService
     public function nextShortCode(string $base, string $modelClass, ?string $entityId): string
     {
         $seed = Str::upper(Str::substr($base, 0, 10));
-        $sequence = 1;
+        $taken = $this->takenCodes($modelClass, $entityId, 'short_code', $seed);
 
+        $sequence = 1;
         do {
             $shortCode = $sequence === 1 ? $seed : $seed.'-'.$sequence;
             $sequence++;
-        } while ($modelClass::withTrashed()
-            ->where('entity_id', $entityId)
-            ->where('short_code', $shortCode)
-            ->exists());
+        } while (isset($taken[$shortCode]));
 
         return $shortCode;
+    }
+
+    /**
+     * All existing entity-scoped values of the column that share the prefix,
+     * keyed by value — one query instead of one EXISTS per candidate code.
+     *
+     * @param  class-string  $modelClass
+     * @return Collection<string, string>
+     */
+    private function takenCodes(string $modelClass, ?string $entityId, string $column, string $needle): Collection
+    {
+        return $modelClass::withTrashed()
+            ->where('entity_id', $entityId)
+            ->where($column, 'like', $needle.'%')
+            ->pluck($column)
+            ->flip();
     }
 }

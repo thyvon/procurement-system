@@ -3,6 +3,7 @@
 namespace Modules\Organization\Services;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Organization\Models\Campus;
@@ -28,6 +29,7 @@ class OrganizationImportService
         $errors = [];
         $imported = 0;
         $seenNames = [];
+        $existing = $this->existingNames(Campus::class, $actor, $rows);
 
         DB::beginTransaction();
 
@@ -50,7 +52,7 @@ class OrganizationImportService
                     continue;
                 }
 
-                if (Campus::query()->where('entity_id', $actor->entity_id)->where('name', $name)->exists()) {
+                if (isset($existing[$key])) {
                     $errors[] = ['row' => $line, 'message' => "Name \"{$name}\" already exists."];
 
                     continue;
@@ -98,6 +100,8 @@ class OrganizationImportService
             ->get(['id', 'name'])
             ->keyBy(fn (Division $division) => Str::lower($division->name));
 
+        $existing = $this->existingNames(Department::class, $actor, $rows);
+
         DB::beginTransaction();
 
         try {
@@ -119,7 +123,7 @@ class OrganizationImportService
                     continue;
                 }
 
-                if (Department::query()->where('entity_id', $actor->entity_id)->where('name', $name)->exists()) {
+                if (isset($existing[$key])) {
                     $errors[] = ['row' => $line, 'message' => "Name \"{$name}\" already exists."];
 
                     continue;
@@ -180,6 +184,39 @@ class OrganizationImportService
             'skipped' => count($errors),
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Names from the file that already exist in the entity, keyed by
+     * lowercase name — one query instead of one EXISTS per row.
+     *
+     * @param  class-string<Model>  $modelClass
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<string, true>
+     */
+    private function existingNames(string $modelClass, User $actor, array $rows): array
+    {
+        $fileNames = [];
+        foreach ($rows as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name !== '') {
+                $fileNames[Str::lower($name)] = $name;
+            }
+        }
+
+        if ($fileNames === []) {
+            return [];
+        }
+
+        $existing = [];
+        foreach ($modelClass::query()
+            ->where('entity_id', $actor->entity_id)
+            ->whereIn('name', array_values($fileNames))
+            ->pluck('name') as $name) {
+            $existing[Str::lower($name)] = true;
+        }
+
+        return $existing;
     }
 
     /**

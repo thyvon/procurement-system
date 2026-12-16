@@ -103,6 +103,7 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
         return $this->query()
             ->where('is_active', true)
             ->orderBy('name')
+            ->limit(1000)
             ->get(['id', 'code', 'name', 'name_km'])
             ->all();
     }

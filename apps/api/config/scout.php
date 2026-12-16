@@ -1,5 +1,7 @@
 <?php
 
+use Modules\Products\Models\Product;
+
 return [
 
     /*
@@ -140,15 +142,13 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            // 'users' => [
-            //     'filterableAttributes' => ['id', 'name', 'email'],
-            //     'embedders' => [
-            //         'default' => [
-            //             'source' => 'userProvided',
-            //             'dimensions' => 1536,
-            //         ],
-            //     ],
-            // ],
+            // Apply with `php artisan scout:sync-index-settings`. Meilisearch
+            // rejects `entity_id = N` filters unless the attribute is declared
+            // filterable — the repository then silently falls back to SQL LIKE.
+            Product::class => [
+                'searchableAttributes' => ['name', 'name_km', 'code'],
+                'filterableAttributes' => ['entity_id'],
+            ],
         ],
         'model-settings' => [
             // User::class => [
