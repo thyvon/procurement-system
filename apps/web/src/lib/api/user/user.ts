@@ -34,6 +34,7 @@ import type {
   UsersSignature200,
   UsersUsersDestroy200,
   UsersUsersIndex200,
+  UsersUsersIndexParams,
   UsersUsersShow200,
   UsersUsersStore201,
   UsersUsersUpdate200,
@@ -74,26 +75,38 @@ export type usersUsersIndexResponse403 = {
   status: 403
 }
 
+export type usersUsersIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type usersUsersIndexResponseSuccess = (usersUsersIndexResponse200) & {
   headers: Headers;
 };
-export type usersUsersIndexResponseError = (usersUsersIndexResponse401 | usersUsersIndexResponse403) & {
+export type usersUsersIndexResponseError = (usersUsersIndexResponse401 | usersUsersIndexResponse403 | usersUsersIndexResponse422) & {
   headers: Headers;
 };
 
 export type usersUsersIndexResponse = (usersUsersIndexResponseSuccess | usersUsersIndexResponseError)
 
-export const getUsersUsersIndexUrl = () => {
+export const getUsersUsersIndexUrl = (params?: UsersUsersIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`
 }
 
-export const usersUsersIndex = async ( options?: RequestInit): Promise<usersUsersIndexResponse> => {
+export const usersUsersIndex = async (params?: UsersUsersIndexParams, options?: RequestInit): Promise<usersUsersIndexResponse> => {
 
-  const res = await fetch(getUsersUsersIndexUrl(),
+  const res = await fetch(getUsersUsersIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -113,23 +126,23 @@ export const usersUsersIndex = async ( options?: RequestInit): Promise<usersUser
 
 
 
-export const getUsersUsersIndexQueryKey = () => {
+export const getUsersUsersIndexQueryKey = (params?: UsersUsersIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getUsersUsersIndexQueryOptions = <TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getUsersUsersIndexQueryOptions = <TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: UsersUsersIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getUsersUsersIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getUsersUsersIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersUsersIndex>>> = ({ signal }) => usersUsersIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersUsersIndex>>> = ({ signal }) => usersUsersIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -139,11 +152,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type UsersUsersIndexQueryResult = NonNullable<Awaited<ReturnType<typeof usersUsersIndex>>>
-export type UsersUsersIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type UsersUsersIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>> & Pick<
+export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  UsersUsersIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof usersUsersIndex>>,
           TError,
@@ -152,8 +165,8 @@ export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersI
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>> & Pick<
+export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof usersUsersIndex>>,
           TError,
@@ -162,17 +175,17 @@ export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersI
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getUsersUsersIndexQueryOptions(options)
+  const queryOptions = getUsersUsersIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -184,16 +197,16 @@ export function useUsersUsersIndex<TData = Awaited<ReturnType<typeof usersUsersI
 
 
 
-export const getUsersUsersIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getUsersUsersIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: UsersUsersIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getUsersUsersIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getUsersUsersIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersUsersIndex>>> = ({ signal }) => usersUsersIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersUsersIndex>>> = ({ signal }) => usersUsersIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -203,28 +216,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type UsersUsersIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof usersUsersIndex>>>
-export type UsersUsersIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type UsersUsersIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  UsersUsersIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useUsersUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersUsersIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: UsersUsersIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof usersUsersIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getUsersUsersIndexSuspenseQueryOptions(options)
+  const queryOptions = getUsersUsersIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

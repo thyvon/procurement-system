@@ -78,7 +78,7 @@ export function DepartmentDialog({
   const divisionsQuery = useQuery({
     queryKey: ["divisions"],
     queryFn: async () =>
-      unwrap<DivisionOption[]>(await organizationDivisionsIndex(withAuth())),
+      unwrap<DivisionOption[]>(await organizationDivisionsIndex(undefined, withAuth())),
   });
 
   const toggleDivision = (id: string) => {

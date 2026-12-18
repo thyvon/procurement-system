@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontal, Pencil } from "lucide-react";
 import { usersUsersIndex } from "@/lib/api/user/user";
 import type { UserResource } from "@/lib/api/model";
-import { unwrap, withAuth } from "@/lib/api-client";
+import { unwrapWithMeta, withAuth } from "@/lib/api-client";
 import { useMe } from "@/hooks/use-me";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,23 @@ import {
 import { type DataTableFeatures } from "@/components/ui/data-table-features";
 import { EmployeeProfileDialog } from "./employee-profile-dialog";
 
+type UsersPage = {
+  data: UserResource[];
+  meta?: { page: number; perPage: number; total: number };
+};
+
 const columnHelper = createColumnHelper<DataTableFeatures, UserResource>();
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+
+  return debounced;
+}
 
 const initialsOf = (name: string) =>
   name
@@ -129,11 +145,26 @@ export function EmployeeProfilesTab() {
     id: number;
     name: string;
   } | null>(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(20);
+
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const query = useQuery({
-    queryKey: ["users"],
-    queryFn: async () =>
-      unwrap<UserResource[]>(await usersUsersIndex(withAuth())),
+    queryKey: ["users", debouncedSearch, page, perPage],
+    queryFn: async (): Promise<UsersPage> => {
+      const response = await usersUsersIndex(
+        {
+          search: debouncedSearch || undefined,
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      );
+      return unwrapWithMeta<UserResource[]>(response) as UsersPage;
+    },
+    placeholderData: keepPreviousData,
   });
 
   const columns = useEmployeeColumns({
@@ -146,13 +177,31 @@ export function EmployeeProfilesTab() {
     return <DataTableSkeleton columns={7} actions={0} />;
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
         searchPlaceholder={t("searchPlaceholder")}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value);
+            setPage(0);
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page);
+            setPerPage(next.perPage);
+          },
+        }}
       />
 
       <EmployeeProfileDialog

@@ -117,7 +117,7 @@ export function ProductForm({ mode, productId }: ProductFormProps) {
   const categoriesQuery = useQuery({
     queryKey: ["categories"],
     queryFn: async () => unwrap<CategoryOption[]>(
-      await productsCategoriesIndex(withAuth())
+      await productsCategoriesIndex(undefined, withAuth())
     ),
   });
 
@@ -264,21 +264,21 @@ function ProductFormInner({ mode, productId, categories, initial }: ProductFormI
   const { data: groupsData } = useQuery({
     queryKey: ["groups"],
     queryFn: async () => unwrap<Array<{ id: string; name: string }>>(
-      await productsGroupsIndex(withAuth())
+      await productsGroupsIndex(undefined, withAuth())
     ),
   });
 
   const { data: brandsData } = useQuery({
     queryKey: ["brands"],
     queryFn: async () => unwrap<Array<{ id: string; name: string }>>(
-      await productsBrandsIndex(withAuth())
+      await productsBrandsIndex(undefined, withAuth())
     ),
   });
 
   const { data: uomsData } = useQuery({
     queryKey: ["uoms"],
     queryFn: async () => unwrap<Array<{ id: string; name: string; shortName: string; subUnits?: Array<{ id: string; name: string; shortName: string; conversionFactor: number }> }>>(
-      await productsUomsIndex(withAuth())
+      await productsUomsIndex(undefined, withAuth())
     ),
   });
 
@@ -292,7 +292,7 @@ function ProductFormInner({ mode, productId, categories, initial }: ProductFormI
           isActive: boolean;
           options?: Array<{ id: string; value: string; sortOrder: number }>;
         }>
-      >(await productsVariationTemplatesIndex(withAuth())),
+      >(await productsVariationTemplatesIndex(undefined, withAuth())),
   });
 
   const groups = useMemo(() => groupsData ?? [], [groupsData]);

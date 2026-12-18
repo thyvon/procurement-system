@@ -28,6 +28,7 @@ import type {
   ModelNotFoundExceptionResponse,
   RolesRolesDestroy200,
   RolesRolesIndex200,
+  RolesRolesIndexParams,
   RolesRolesShow200,
   RolesRolesStore201,
   RolesRolesUpdate200,
@@ -70,26 +71,38 @@ export type rolesRolesIndexResponse403 = {
   status: 403
 }
 
+export type rolesRolesIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type rolesRolesIndexResponseSuccess = (rolesRolesIndexResponse200) & {
   headers: Headers;
 };
-export type rolesRolesIndexResponseError = (rolesRolesIndexResponse401 | rolesRolesIndexResponse403) & {
+export type rolesRolesIndexResponseError = (rolesRolesIndexResponse401 | rolesRolesIndexResponse403 | rolesRolesIndexResponse422) & {
   headers: Headers;
 };
 
 export type rolesRolesIndexResponse = (rolesRolesIndexResponseSuccess | rolesRolesIndexResponseError)
 
-export const getRolesRolesIndexUrl = () => {
+export const getRolesRolesIndexUrl = (params?: RolesRolesIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`
 }
 
-export const rolesRolesIndex = async ( options?: RequestInit): Promise<rolesRolesIndexResponse> => {
+export const rolesRolesIndex = async (params?: RolesRolesIndexParams, options?: RequestInit): Promise<rolesRolesIndexResponse> => {
 
-  const res = await fetch(getRolesRolesIndexUrl(),
+  const res = await fetch(getRolesRolesIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -109,23 +122,23 @@ export const rolesRolesIndex = async ( options?: RequestInit): Promise<rolesRole
 
 
 
-export const getRolesRolesIndexQueryKey = () => {
+export const getRolesRolesIndexQueryKey = (params?: RolesRolesIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getRolesRolesIndexQueryOptions = <TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getRolesRolesIndexQueryOptions = <TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: RolesRolesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getRolesRolesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getRolesRolesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesRolesIndex>>> = ({ signal }) => rolesRolesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesRolesIndex>>> = ({ signal }) => rolesRolesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -135,11 +148,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type RolesRolesIndexQueryResult = NonNullable<Awaited<ReturnType<typeof rolesRolesIndex>>>
-export type RolesRolesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type RolesRolesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>> & Pick<
+export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  RolesRolesIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof rolesRolesIndex>>,
           TError,
@@ -148,8 +161,8 @@ export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesI
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>> & Pick<
+export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof rolesRolesIndex>>,
           TError,
@@ -158,17 +171,17 @@ export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesI
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getRolesRolesIndexQueryOptions(options)
+  const queryOptions = getRolesRolesIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -180,16 +193,16 @@ export function useRolesRolesIndex<TData = Awaited<ReturnType<typeof rolesRolesI
 
 
 
-export const getRolesRolesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getRolesRolesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: RolesRolesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getRolesRolesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getRolesRolesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesRolesIndex>>> = ({ signal }) => rolesRolesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesRolesIndex>>> = ({ signal }) => rolesRolesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -199,28 +212,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type RolesRolesIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof rolesRolesIndex>>>
-export type RolesRolesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type RolesRolesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  RolesRolesIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useRolesRolesIndexSuspense<TData = Awaited<ReturnType<typeof rolesRolesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: RolesRolesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof rolesRolesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getRolesRolesIndexSuspenseQueryOptions(options)
+  const queryOptions = getRolesRolesIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

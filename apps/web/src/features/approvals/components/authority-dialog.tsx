@@ -110,7 +110,7 @@ export function AuthorityDialog({
   const flowsQuery = useQuery({
     queryKey: ["approvalFlows"],
     queryFn: async () =>
-      unwrap<ApprovalFlowRow[]>(await approvalsFlowsIndex(withAuth())),
+      unwrap<ApprovalFlowRow[]>(await approvalsFlowsIndex(undefined, withAuth())),
   });
 
   const stepSelectItems = useMemo(() => {

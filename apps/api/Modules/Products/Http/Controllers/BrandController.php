@@ -4,7 +4,7 @@ namespace Modules\Products\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Products\Http\Requests\IndexLookupRequest;
 use Modules\Products\Http\Requests\StoreBrandRequest;
 use Modules\Products\Http\Requests\UpdateBrandRequest;
 use Modules\Products\Http\Resources\BrandResource;
@@ -21,9 +21,9 @@ class BrandController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreBrandRequest $request): JsonResponse

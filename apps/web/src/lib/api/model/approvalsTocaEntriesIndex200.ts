@@ -4,10 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { TocaEntryResource } from './tocaEntryResource';
+import type { ApprovalsTocaEntriesIndex200Meta } from './approvalsTocaEntriesIndex200Meta';
 
 export type ApprovalsTocaEntriesIndex200 = {
-  data: TocaEntryResource[];
-  /** @nullable */
-  meta: null;
+  data: unknown[];
+  meta: ApprovalsTocaEntriesIndex200Meta;
 };

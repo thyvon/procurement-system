@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -52,7 +52,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { useMe } from "@/hooks/use-me"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 
@@ -63,6 +63,11 @@ type AuthorityEntryRow = {
   minAmount: string
   maxAmount: string | null
   users: { id: number; name: string }[]
+}
+
+type UsersPage = {
+  data: UserResource[]
+  meta?: { page: number; perPage: number; total: number }
 }
 
 const money = new Intl.NumberFormat("en-US", {
@@ -80,6 +85,17 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .join("")
     .toUpperCase()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useUserColumns({
   onEditRequest,
@@ -226,6 +242,9 @@ export function UsersTab() {
   const canManageApprovals = permissions.includes("approvals.manage")
   const meId = meQuery.data?.id ?? null
   const [statusFilter, setStatusFilter] = useState("all")
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<UserResource | null>(null)
   const [deactivateTarget, setDeactivateTarget] = useState<UserResource | null>(null)
   const [profileTarget, setProfileTarget] = useState<{
@@ -235,23 +254,37 @@ export function UsersTab() {
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState({ ...EMPTY_FORM })
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const status = statusFilter === "all" ? undefined : statusFilter
+
   const query = useQuery({
-    queryKey: ["users"],
-    queryFn: async () =>
-      unwrap<UserResource[]>(await usersUsersIndex(withAuth())),
+    queryKey: ["users", debouncedSearch, status, page, perPage],
+    queryFn: async (): Promise<UsersPage> => {
+      const response = await usersUsersIndex(
+        {
+          search: debouncedSearch || undefined,
+          is_active: status === undefined ? undefined : status === "true",
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<UserResource[]>(response) as UsersPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const rolesQuery = useQuery({
     queryKey: ["roles"],
     queryFn: async () =>
-      unwrap<{ id: number; name: string }[]>(await rolesRolesIndex(withAuth())),
+      unwrap<{ id: number; name: string }[]>(await rolesRolesIndex(undefined, withAuth())),
     enabled: formOpen && canManageUsers,
   })
 
   const tocaQuery = useQuery({
     queryKey: ["tocaEntries"],
     queryFn: async () =>
-      unwrap<AuthorityEntryRow[]>(await approvalsTocaEntriesIndex(withAuth())),
+      unwrap<AuthorityEntryRow[]>(await approvalsTocaEntriesIndex(undefined, withAuth())),
     enabled: formOpen && canManageApprovals,
   })
 
@@ -378,16 +411,37 @@ export function UsersTab() {
     return <DataTableSkeleton columns={5} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         searchPlaceholder={tt("searchPlaceholder")}
         filterColumn="isActive"
         filterValue={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(value) => {
+          setStatusFilter(value)
+          setPage(0)
+        }}
         filterOptions={[
           { label: tt("active"), value: "true" },
           { label: tt("inactive"), value: "false" },

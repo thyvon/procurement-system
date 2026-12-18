@@ -7,8 +7,8 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Modules\Approvals\Services\TocaEntryService;
+use Modules\Users\Http\Requests\IndexUsersRequest;
 use Modules\Users\Http\Requests\StoreUserRequest;
 use Modules\Users\Http\Requests\UpdateAvatarRequest;
 use Modules\Users\Http\Requests\UpdateSignatureRequest;
@@ -28,11 +28,26 @@ class UserController extends Controller
         private readonly TocaEntryService $toca,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexUsersRequest $request): JsonResponse
     {
         $this->authorize('viewAny', User::class);
 
-        return UserResource::collection($this->users->paginate(50));
+        $paginator = $this->users->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+        );
+
+        return ApiResponse::success(
+            UserResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function store(StoreUserRequest $request): JsonResponse

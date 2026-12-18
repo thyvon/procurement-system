@@ -50,14 +50,14 @@ export function EmployeeProfileFields({
   const campusesQuery = useQuery({
     queryKey: ["campuses"],
     queryFn: async () =>
-      unwrap<LookupOption[]>(await organizationCampusesIndex(withAuth())),
+      unwrap<LookupOption[]>(await organizationCampusesIndex(undefined, withAuth())),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
   const divisionsQuery = useQuery({
     queryKey: ["divisions"],
     queryFn: async () =>
-      unwrap<LookupOption[]>(await organizationDivisionsIndex(withAuth())),
+      unwrap<LookupOption[]>(await organizationDivisionsIndex(undefined, withAuth())),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -65,7 +65,7 @@ export function EmployeeProfileFields({
     queryKey: ["departments"],
     queryFn: async () =>
       unwrap<DepartmentOption[]>(
-        await organizationDepartmentsIndex(withAuth()),
+        await organizationDepartmentsIndex(undefined, withAuth()),
       ),
     enabled,
     staleTime: 5 * 60 * 1000,

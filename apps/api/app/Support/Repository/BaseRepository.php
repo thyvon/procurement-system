@@ -2,7 +2,7 @@
 
 namespace App\Support\Repository;
 
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,9 +28,50 @@ abstract class BaseRepository implements RepositoryInterface
         return $this->query()->get()->all();
     }
 
-    public function paginate(int $perPage = 20): CursorPaginator
+    /**
+     * `$isActive` is only ever passed by endpoints whose entity has an
+     * `is_active` column, so callers without the flag leave it null.
+     */
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()->cursorPaginate($perPage);
+        $query = $this->applySearch($this->query(), $search, $this->searchColumns());
+
+        if ($isActive !== null) {
+            $query->where('is_active', $isActive);
+        }
+
+        return $query->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    /**
+     * OR-groups a LIKE search across the given columns. Callers pass the
+     * columns that make sense for their entity (name, code, …).
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<int, string>  $columns
+     * @return Builder<Model>
+     */
+    protected function applySearch(Builder $query, ?string $search, array $columns): Builder
+    {
+        if (blank($search) || $columns === []) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $inner) use ($search, $columns) {
+            foreach ($columns as $column) {
+                $inner->orWhere($column, 'like', "%{$search}%");
+            }
+        });
+    }
+
+    /**
+     * Columns `paginate()` searches when no override passes its own.
+     *
+     * @return array<int, string>
+     */
+    protected function searchColumns(): array
+    {
+        return [];
     }
 
     public function create(array $attributes): Model

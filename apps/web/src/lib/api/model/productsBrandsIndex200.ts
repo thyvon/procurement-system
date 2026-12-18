@@ -4,7 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
+import type { ProductsBrandsIndex200Meta } from './productsBrandsIndex200Meta';
 
 export type ProductsBrandsIndex200 = {
-  data: string[];
+  data: string;
+  meta: ProductsBrandsIndex200Meta;
 };

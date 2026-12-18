@@ -28,6 +28,7 @@ import type {
   ModelNotFoundExceptionResponse,
   OrganizationDepartmentsDestroy200,
   OrganizationDepartmentsIndex200,
+  OrganizationDepartmentsIndexParams,
   OrganizationDepartmentsShow200,
   OrganizationDepartmentsStore201,
   OrganizationDepartmentsUpdate200,
@@ -65,26 +66,38 @@ export type organizationDepartmentsIndexResponse401 = {
   status: 401
 }
 
+export type organizationDepartmentsIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type organizationDepartmentsIndexResponseSuccess = (organizationDepartmentsIndexResponse200) & {
   headers: Headers;
 };
-export type organizationDepartmentsIndexResponseError = (organizationDepartmentsIndexResponse401) & {
+export type organizationDepartmentsIndexResponseError = (organizationDepartmentsIndexResponse401 | organizationDepartmentsIndexResponse422) & {
   headers: Headers;
 };
 
 export type organizationDepartmentsIndexResponse = (organizationDepartmentsIndexResponseSuccess | organizationDepartmentsIndexResponseError)
 
-export const getOrganizationDepartmentsIndexUrl = () => {
+export const getOrganizationDepartmentsIndexUrl = (params?: OrganizationDepartmentsIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/departments`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/departments?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/departments`
 }
 
-export const organizationDepartmentsIndex = async ( options?: RequestInit): Promise<organizationDepartmentsIndexResponse> => {
+export const organizationDepartmentsIndex = async (params?: OrganizationDepartmentsIndexParams, options?: RequestInit): Promise<organizationDepartmentsIndexResponse> => {
 
-  const res = await fetch(getOrganizationDepartmentsIndexUrl(),
+  const res = await fetch(getOrganizationDepartmentsIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -104,23 +117,23 @@ export const organizationDepartmentsIndex = async ( options?: RequestInit): Prom
 
 
 
-export const getOrganizationDepartmentsIndexQueryKey = () => {
+export const getOrganizationDepartmentsIndexQueryKey = (params?: OrganizationDepartmentsIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/departments`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/departments`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getOrganizationDepartmentsIndexQueryOptions = <TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getOrganizationDepartmentsIndexQueryOptions = <TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationDepartmentsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationDepartmentsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationDepartmentsIndex>>> = ({ signal }) => organizationDepartmentsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationDepartmentsIndex>>> = ({ signal }) => organizationDepartmentsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -130,11 +143,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type OrganizationDepartmentsIndexQueryResult = NonNullable<Awaited<ReturnType<typeof organizationDepartmentsIndex>>>
-export type OrganizationDepartmentsIndexQueryError = AuthenticationExceptionResponse
+export type OrganizationDepartmentsIndexQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>> & Pick<
+export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  OrganizationDepartmentsIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationDepartmentsIndex>>,
           TError,
@@ -143,8 +156,8 @@ export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeo
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>> & Pick<
+export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationDepartmentsIndex>>,
           TError,
@@ -153,17 +166,17 @@ export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeo
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getOrganizationDepartmentsIndexQueryOptions(options)
+  const queryOptions = getOrganizationDepartmentsIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -175,16 +188,16 @@ export function useOrganizationDepartmentsIndex<TData = Awaited<ReturnType<typeo
 
 
 
-export const getOrganizationDepartmentsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getOrganizationDepartmentsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationDepartmentsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationDepartmentsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationDepartmentsIndex>>> = ({ signal }) => organizationDepartmentsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationDepartmentsIndex>>> = ({ signal }) => organizationDepartmentsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -194,28 +207,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type OrganizationDepartmentsIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof organizationDepartmentsIndex>>>
-export type OrganizationDepartmentsIndexSuspenseQueryError = AuthenticationExceptionResponse
+export type OrganizationDepartmentsIndexSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  OrganizationDepartmentsIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationDepartmentsIndexSuspense<TData = Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationDepartmentsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationDepartmentsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getOrganizationDepartmentsIndexSuspenseQueryOptions(options)
+  const queryOptions = getOrganizationDepartmentsIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -30,12 +30,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 import { useMe } from "@/hooks/use-me"
 import { GroupDialog, type Group } from "./components/group-dialog"
 
+type GroupsPage = {
+  data: Group[]
+  meta?: { page: number; perPage: number; total: number }
+}
+
 const columnHelper = createColumnHelper<DataTableFeatures, Group>()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useGroupColumns({
   canManage,
@@ -121,15 +137,32 @@ export function GroupsTab() {
   const meQuery = useMe()
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canManage = permissions.includes("groups.manage")
+  const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<Group | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Group | null>(null)
   const [formOpen, setFormOpen] = useState(false)
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const status = statusFilter === "all" ? undefined : statusFilter
+
   const query = useQuery({
-    queryKey: ["groups"],
-    queryFn: async () =>
-      unwrap<Group[]>(await productsGroupsIndex(withAuth())),
+    queryKey: ["groups", debouncedSearch, status, page, perPage],
+    queryFn: async (): Promise<GroupsPage> => {
+      const response = await productsGroupsIndex(
+        {
+          search: debouncedSearch || undefined,
+          is_active: status === undefined ? undefined : status === "true",
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<Group[]>(response) as GroupsPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const deleteMutation = useMutation({
@@ -154,21 +187,42 @@ export function GroupsTab() {
     return <DataTableSkeleton columns={5} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
-        searchPlaceholder={tt("searchPlaceholder")}
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         filterColumn="isActive"
         filterValue={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(value) => {
+          setStatusFilter(value)
+          setPage(0)
+        }}
         filterOptions={[
           { label: tt("active"), value: "true" },
           { label: tt("inactive"), value: "false" },
         ]}
         filterPlaceholder={tt("allStatuses")}
+        searchPlaceholder={tt("searchPlaceholder")}
         toolbar={
           canManage ? (
             <Button

@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Products\Http\Requests\IndexLookupRequest;
 use Modules\Products\Http\Requests\StoreUomRequest;
 use Modules\Products\Http\Requests\UpdateUomRequest;
 use Modules\Products\Http\Resources\UomResource;
@@ -24,11 +24,26 @@ class UomController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
         $this->authorize('viewAny', Uom::class);
 
-        return UomResource::collection($this->repo->paginate(100));
+        $paginator = $this->repo->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+        );
+
+        return ApiResponse::success(
+            UomResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function store(StoreUomRequest $request): JsonResponse

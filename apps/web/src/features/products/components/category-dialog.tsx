@@ -95,7 +95,7 @@ export function CategoryDialog({
   const categoriesQuery = useQuery({
     queryKey: ["categories"],
     queryFn: async () =>
-      unwrap<Category[]>(await productsCategoriesIndex(withAuth())),
+      unwrap<Category[]>(await productsCategoriesIndex(undefined, withAuth())),
   });
 
   // While editing, hide the category itself and its descendants as parent

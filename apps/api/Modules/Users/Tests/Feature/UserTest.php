@@ -316,3 +316,20 @@ it('lets an admin reset another user password without a current password', funct
 
     expect(Hash::check('reset-by-admin-123', $this->staffA->refresh()->password))->toBeTrue();
 });
+
+it('paginates and searches the user list', function () {
+    $this->actingAs($this->adminA, 'sanctum')
+        ->getJson('/api/v1/users?per_page=1&page=2')
+        ->assertOk()
+        ->assertJsonStructure(['data', 'meta' => ['page', 'perPage', 'total']])
+        ->assertJsonPath('meta.page', 2)
+        ->assertJsonPath('meta.perPage', 1)
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonCount(1, 'data');
+
+    $this->actingAs($this->adminA, 'sanctum')
+        ->getJson('/api/v1/users?search='.urlencode('staff.a@test.local'))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.email', 'staff.a@test.local');
+});

@@ -4,8 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { UserResource } from './userResource';
+import type { UsersUsersIndex200Meta } from './usersUsersIndex200Meta';
 
 export type UsersUsersIndex200 = {
-  data: UserResource[];
+  data: unknown[];
+  meta: UsersUsersIndex200Meta;
 };

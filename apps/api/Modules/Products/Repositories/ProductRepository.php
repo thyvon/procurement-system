@@ -4,7 +4,6 @@ namespace Modules\Products\Repositories;
 
 use App\Support\Context\EntityContext;
 use App\Support\Repository\BaseRepository;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 use Laravel\Scout\Builder as ScoutBuilder;
@@ -17,13 +16,19 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
         parent::__construct($model);
     }
 
-    public function paginate(int $perPage = 20): CursorPaginator
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()
+        $query = $this->applySearch($this->query(), $search, ['name', 'code', 'name_km']);
+
+        if ($isActive !== null) {
+            $query->where('is_active', $isActive);
+        }
+
+        return $query
             ->with(['category', 'group', 'brand', 'uom'])
             ->orderBy('name')
             ->orderBy('id')
-            ->cursorPaginate($perPage);
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 
     public function filtered(array $filters, int $perPage = 20, int $page = 1): LengthAwarePaginator

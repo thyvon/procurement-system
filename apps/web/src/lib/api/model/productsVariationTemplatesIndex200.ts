@@ -4,8 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { VariationTemplateResource } from './variationTemplateResource';
+import type { ProductsVariationTemplatesIndex200Meta } from './productsVariationTemplatesIndex200Meta';
 
 export type ProductsVariationTemplatesIndex200 = {
-  data: VariationTemplateResource[];
+  data: unknown[];
+  meta: ProductsVariationTemplatesIndex200Meta;
 };

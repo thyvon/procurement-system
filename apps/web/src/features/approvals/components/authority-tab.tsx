@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -11,7 +11,7 @@ import {
   approvalsTocaEntriesIndex,
 } from "@/lib/api/toca-entry/toca-entry"
 import { approvalsFlowsIndex } from "@/lib/api/approval-flow/approval-flow"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { useMe } from "@/hooks/use-me"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -39,6 +39,11 @@ import { AuthorityDialog, type TocaEntryRow } from "./authority-dialog"
 import type { ApprovalFlowRow } from "./flow-dialog"
 import { decideStepLabels, subjectLabel } from "../approval-types"
 
+type TocaEntriesPage = {
+  data: TocaEntryRow[]
+  meta?: { page: number; perPage: number; total: number }
+}
+
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -46,6 +51,17 @@ const money = new Intl.NumberFormat("en-US", {
 })
 
 const columnHelper = createColumnHelper<DataTableFeatures, TocaEntryRow>()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useAuthorityColumns({
   canManage,
@@ -62,7 +78,7 @@ function useAuthorityColumns({
   const flowsQuery = useQuery({
     queryKey: ["approvalFlows"],
     queryFn: async () =>
-      unwrap<ApprovalFlowRow[]>(await approvalsFlowsIndex(withAuth())),
+      unwrap<ApprovalFlowRow[]>(await approvalsFlowsIndex(undefined, withAuth())),
   })
   const stepLabels = decideStepLabels(flowsQuery.data)
   return [
@@ -175,14 +191,29 @@ export function AuthorityTab() {
   const meQuery = useMe()
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canManage = permissions.includes("approvals.manage")
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<TocaEntryRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TocaEntryRow | null>(null)
   const [formOpen, setFormOpen] = useState(false)
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+
   const query = useQuery({
-    queryKey: ["tocaEntries"],
-    queryFn: async () =>
-      unwrap<TocaEntryRow[]>(await approvalsTocaEntriesIndex(withAuth())),
+    queryKey: ["tocaEntries", debouncedSearch, page, perPage],
+    queryFn: async (): Promise<TocaEntriesPage> => {
+      const response = await approvalsTocaEntriesIndex(
+        {
+          search: debouncedSearch || undefined,
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<TocaEntryRow[]>(response) as TocaEntriesPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const deleteMutation = useMutation({
@@ -208,12 +239,30 @@ export function AuthorityTab() {
     return <DataTableSkeleton columns={6} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         searchPlaceholder={tt("searchPlaceholder")}
         toolbar={
           canManage ? (

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Organization\Http\Requests\IndexLookupRequest;
 use Modules\Organization\Http\Requests\StoreDepartmentRequest;
 use Modules\Organization\Http\Requests\UpdateDepartmentRequest;
 use Modules\Organization\Http\Resources\DepartmentResource;
@@ -25,9 +25,9 @@ class DepartmentController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreDepartmentRequest $request): JsonResponse

@@ -25,6 +25,7 @@ import type {
 import type {
   ApprovalsTocaEntriesDestroy200,
   ApprovalsTocaEntriesIndex200,
+  ApprovalsTocaEntriesIndexParams,
   ApprovalsTocaEntriesShow200,
   ApprovalsTocaEntriesStore201,
   ApprovalsTocaEntriesUpdate200,
@@ -70,26 +71,38 @@ export type approvalsTocaEntriesIndexResponse403 = {
   status: 403
 }
 
+export type approvalsTocaEntriesIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type approvalsTocaEntriesIndexResponseSuccess = (approvalsTocaEntriesIndexResponse200) & {
   headers: Headers;
 };
-export type approvalsTocaEntriesIndexResponseError = (approvalsTocaEntriesIndexResponse401 | approvalsTocaEntriesIndexResponse403) & {
+export type approvalsTocaEntriesIndexResponseError = (approvalsTocaEntriesIndexResponse401 | approvalsTocaEntriesIndexResponse403 | approvalsTocaEntriesIndexResponse422) & {
   headers: Headers;
 };
 
 export type approvalsTocaEntriesIndexResponse = (approvalsTocaEntriesIndexResponseSuccess | approvalsTocaEntriesIndexResponseError)
 
-export const getApprovalsTocaEntriesIndexUrl = () => {
+export const getApprovalsTocaEntriesIndexUrl = (params?: ApprovalsTocaEntriesIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/toca-entries`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/toca-entries?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/toca-entries`
 }
 
-export const approvalsTocaEntriesIndex = async ( options?: RequestInit): Promise<approvalsTocaEntriesIndexResponse> => {
+export const approvalsTocaEntriesIndex = async (params?: ApprovalsTocaEntriesIndexParams, options?: RequestInit): Promise<approvalsTocaEntriesIndexResponse> => {
 
-  const res = await fetch(getApprovalsTocaEntriesIndexUrl(),
+  const res = await fetch(getApprovalsTocaEntriesIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -109,23 +122,23 @@ export const approvalsTocaEntriesIndex = async ( options?: RequestInit): Promise
 
 
 
-export const getApprovalsTocaEntriesIndexQueryKey = () => {
+export const getApprovalsTocaEntriesIndexQueryKey = (params?: ApprovalsTocaEntriesIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/toca-entries`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/toca-entries`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getApprovalsTocaEntriesIndexQueryOptions = <TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getApprovalsTocaEntriesIndexQueryOptions = <TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getApprovalsTocaEntriesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getApprovalsTocaEntriesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>> = ({ signal }) => approvalsTocaEntriesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>> = ({ signal }) => approvalsTocaEntriesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -135,11 +148,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ApprovalsTocaEntriesIndexQueryResult = NonNullable<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>>
-export type ApprovalsTocaEntriesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ApprovalsTocaEntriesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>> & Pick<
+export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ApprovalsTocaEntriesIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>,
           TError,
@@ -148,8 +161,8 @@ export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof a
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>> & Pick<
+export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>,
           TError,
@@ -158,17 +171,17 @@ export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof a
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getApprovalsTocaEntriesIndexQueryOptions(options)
+  const queryOptions = getApprovalsTocaEntriesIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -180,16 +193,16 @@ export function useApprovalsTocaEntriesIndex<TData = Awaited<ReturnType<typeof a
 
 
 
-export const getApprovalsTocaEntriesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getApprovalsTocaEntriesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getApprovalsTocaEntriesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getApprovalsTocaEntriesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>> = ({ signal }) => approvalsTocaEntriesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>> = ({ signal }) => approvalsTocaEntriesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -199,28 +212,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ApprovalsTocaEntriesIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>>
-export type ApprovalsTocaEntriesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ApprovalsTocaEntriesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ApprovalsTocaEntriesIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsTocaEntriesIndexSuspense<TData = Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsTocaEntriesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsTocaEntriesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getApprovalsTocaEntriesIndexSuspenseQueryOptions(options)
+  const queryOptions = getApprovalsTocaEntriesIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

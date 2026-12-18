@@ -106,7 +106,7 @@ export function NotificationsDrawer() {
   const listQuery = useQuery({
     queryKey: QUERIES.list,
     queryFn: async () =>
-      unwrap<NotificationResource[]>(await notificationsIndex(withAuth())),
+      unwrap<NotificationResource[]>(await notificationsIndex(undefined, withAuth())),
     enabled: open,
     staleTime: 15_000,
   });

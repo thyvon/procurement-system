@@ -4,10 +4,13 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { ProductsImportStore200DataErrorsItem } from './productsImportStore200DataErrorsItem';
 
 export type ProductsImportStore200Data = {
   imported: number;
   skipped: number;
-  errors: ProductsImportStore200DataErrorsItem[];
+  /**
+     * @minItems 0
+     * @maxItems 0
+     */
+  errors: string[];
 };

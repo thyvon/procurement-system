@@ -30,6 +30,7 @@ import type {
   ProductsVariationTemplatesDestroy200,
   ProductsVariationTemplatesDestroy409,
   ProductsVariationTemplatesIndex200,
+  ProductsVariationTemplatesIndexParams,
   ProductsVariationTemplatesShow200,
   ProductsVariationTemplatesStore201,
   ProductsVariationTemplatesUpdate200,
@@ -73,26 +74,38 @@ export type productsVariationTemplatesIndexResponse403 = {
   status: 403
 }
 
+export type productsVariationTemplatesIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type productsVariationTemplatesIndexResponseSuccess = (productsVariationTemplatesIndexResponse200) & {
   headers: Headers;
 };
-export type productsVariationTemplatesIndexResponseError = (productsVariationTemplatesIndexResponse401 | productsVariationTemplatesIndexResponse403) & {
+export type productsVariationTemplatesIndexResponseError = (productsVariationTemplatesIndexResponse401 | productsVariationTemplatesIndexResponse403 | productsVariationTemplatesIndexResponse422) & {
   headers: Headers;
 };
 
 export type productsVariationTemplatesIndexResponse = (productsVariationTemplatesIndexResponseSuccess | productsVariationTemplatesIndexResponseError)
 
-export const getProductsVariationTemplatesIndexUrl = () => {
+export const getProductsVariationTemplatesIndexUrl = (params?: ProductsVariationTemplatesIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/variation-templates`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/variation-templates?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/variation-templates`
 }
 
-export const productsVariationTemplatesIndex = async ( options?: RequestInit): Promise<productsVariationTemplatesIndexResponse> => {
+export const productsVariationTemplatesIndex = async (params?: ProductsVariationTemplatesIndexParams, options?: RequestInit): Promise<productsVariationTemplatesIndexResponse> => {
 
-  const res = await fetch(getProductsVariationTemplatesIndexUrl(),
+  const res = await fetch(getProductsVariationTemplatesIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -112,23 +125,23 @@ export const productsVariationTemplatesIndex = async ( options?: RequestInit): P
 
 
 
-export const getProductsVariationTemplatesIndexQueryKey = () => {
+export const getProductsVariationTemplatesIndexQueryKey = (params?: ProductsVariationTemplatesIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/variation-templates`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/variation-templates`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getProductsVariationTemplatesIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsVariationTemplatesIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsVariationTemplatesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsVariationTemplatesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>> = ({ signal }) => productsVariationTemplatesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>> = ({ signal }) => productsVariationTemplatesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -138,11 +151,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsVariationTemplatesIndexQueryResult = NonNullable<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>>
-export type ProductsVariationTemplatesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ProductsVariationTemplatesIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>> & Pick<
+export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsVariationTemplatesIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsVariationTemplatesIndex>>,
           TError,
@@ -151,8 +164,8 @@ export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<ty
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>> & Pick<
+export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsVariationTemplatesIndex>>,
           TError,
@@ -161,17 +174,17 @@ export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<ty
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsVariationTemplatesIndexQueryOptions(options)
+  const queryOptions = getProductsVariationTemplatesIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -183,16 +196,16 @@ export function useProductsVariationTemplatesIndex<TData = Awaited<ReturnType<ty
 
 
 
-export const getProductsVariationTemplatesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsVariationTemplatesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsVariationTemplatesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsVariationTemplatesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>> = ({ signal }) => productsVariationTemplatesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>> = ({ signal }) => productsVariationTemplatesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -202,28 +215,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsVariationTemplatesIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>>
-export type ProductsVariationTemplatesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ProductsVariationTemplatesIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsVariationTemplatesIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsVariationTemplatesIndexSuspense<TData = Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsVariationTemplatesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsVariationTemplatesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsVariationTemplatesIndexSuspenseQueryOptions(options)
+  const queryOptions = getProductsVariationTemplatesIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

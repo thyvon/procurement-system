@@ -81,7 +81,7 @@ export function DivisionDialog({
     queryKey: ["departments"],
     queryFn: async () =>
       unwrap<DepartmentOption[]>(
-        await organizationDepartmentsIndex(withAuth())
+        await organizationDepartmentsIndex(undefined, withAuth())
       ),
   });
 

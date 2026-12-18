@@ -7,8 +7,8 @@ use App\Support\Http\ApiResponse;
 use App\Support\Repository\RepositoryInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Modules\Organization\Http\Requests\IndexLookupRequest;
 
 /**
  * Reusable CRUD for organization-module lookup entities (campus, division,
@@ -27,11 +27,26 @@ trait InteractsWithOrgLookups
     /** @return class-string<ResourceCollection> */
     abstract protected function resourceClass(): string;
 
-    protected function doIndex(): AnonymousResourceCollection
+    protected function doIndex(IndexLookupRequest $request): JsonResponse
     {
         $this->authorize('viewAny', $this->modelClass());
 
-        return call_user_func([$this->resourceClass(), 'collection'], $this->repo()->paginate(100));
+        $paginator = $this->repo()->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+        );
+
+        return ApiResponse::success(
+            call_user_func([$this->resourceClass(), 'collection'], $paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     /**

@@ -25,6 +25,7 @@ import type {
 import type {
   ApprovalsFlowsDestroy200,
   ApprovalsFlowsIndex200,
+  ApprovalsFlowsIndexParams,
   ApprovalsFlowsShow200,
   ApprovalsFlowsStore201,
   ApprovalsFlowsUpdate200,
@@ -70,26 +71,38 @@ export type approvalsFlowsIndexResponse403 = {
   status: 403
 }
 
+export type approvalsFlowsIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type approvalsFlowsIndexResponseSuccess = (approvalsFlowsIndexResponse200) & {
   headers: Headers;
 };
-export type approvalsFlowsIndexResponseError = (approvalsFlowsIndexResponse401 | approvalsFlowsIndexResponse403) & {
+export type approvalsFlowsIndexResponseError = (approvalsFlowsIndexResponse401 | approvalsFlowsIndexResponse403 | approvalsFlowsIndexResponse422) & {
   headers: Headers;
 };
 
 export type approvalsFlowsIndexResponse = (approvalsFlowsIndexResponseSuccess | approvalsFlowsIndexResponseError)
 
-export const getApprovalsFlowsIndexUrl = () => {
+export const getApprovalsFlowsIndexUrl = (params?: ApprovalsFlowsIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/flows`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/flows?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/flows`
 }
 
-export const approvalsFlowsIndex = async ( options?: RequestInit): Promise<approvalsFlowsIndexResponse> => {
+export const approvalsFlowsIndex = async (params?: ApprovalsFlowsIndexParams, options?: RequestInit): Promise<approvalsFlowsIndexResponse> => {
 
-  const res = await fetch(getApprovalsFlowsIndexUrl(),
+  const res = await fetch(getApprovalsFlowsIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -109,23 +122,23 @@ export const approvalsFlowsIndex = async ( options?: RequestInit): Promise<appro
 
 
 
-export const getApprovalsFlowsIndexQueryKey = () => {
+export const getApprovalsFlowsIndexQueryKey = (params?: ApprovalsFlowsIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/flows`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/approvals/flows`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getApprovalsFlowsIndexQueryOptions = <TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getApprovalsFlowsIndexQueryOptions = <TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getApprovalsFlowsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getApprovalsFlowsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsFlowsIndex>>> = ({ signal }) => approvalsFlowsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsFlowsIndex>>> = ({ signal }) => approvalsFlowsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -135,11 +148,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ApprovalsFlowsIndexQueryResult = NonNullable<Awaited<ReturnType<typeof approvalsFlowsIndex>>>
-export type ApprovalsFlowsIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ApprovalsFlowsIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>> & Pick<
+export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ApprovalsFlowsIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof approvalsFlowsIndex>>,
           TError,
@@ -148,8 +161,8 @@ export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approva
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>> & Pick<
+export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof approvalsFlowsIndex>>,
           TError,
@@ -158,17 +171,17 @@ export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approva
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getApprovalsFlowsIndexQueryOptions(options)
+  const queryOptions = getApprovalsFlowsIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -180,16 +193,16 @@ export function useApprovalsFlowsIndex<TData = Awaited<ReturnType<typeof approva
 
 
 
-export const getApprovalsFlowsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getApprovalsFlowsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getApprovalsFlowsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getApprovalsFlowsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsFlowsIndex>>> = ({ signal }) => approvalsFlowsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalsFlowsIndex>>> = ({ signal }) => approvalsFlowsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -199,28 +212,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ApprovalsFlowsIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof approvalsFlowsIndex>>>
-export type ApprovalsFlowsIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ApprovalsFlowsIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ApprovalsFlowsIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useApprovalsFlowsIndexSuspense<TData = Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ApprovalsFlowsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof approvalsFlowsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getApprovalsFlowsIndexSuspenseQueryOptions(options)
+  const queryOptions = getApprovalsFlowsIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

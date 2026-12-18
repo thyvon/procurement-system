@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -37,7 +37,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RequiredMark } from "@/components/required-mark"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 import { useMe } from "@/hooks/use-me"
 
@@ -47,6 +47,11 @@ type RoleRow = {
   guardName: string
   permissions?: string[]
   createdAt: string | null
+}
+
+type RolesPage = {
+  data: RoleRow[]
+  meta?: { page: number; perPage: number; total: number }
 }
 
 /** Modules of the permission vocabulary, in matrix display order. */
@@ -73,6 +78,17 @@ const PERMISSION_MODULES = [
 ] as const
 
 const columnHelper = createColumnHelper<DataTableFeatures, RoleRow>()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useRoleColumns({
   canManage,
@@ -151,15 +167,30 @@ export function RolesTab() {
   const meQuery = useMe()
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canManage = permissions.includes("roles.manage")
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<RoleRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<RoleRow | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState({ ...EMPTY_FORM })
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+
   const query = useQuery({
-    queryKey: ["roles"],
-    queryFn: async () =>
-      unwrap<RoleRow[]>(await rolesRolesIndex(withAuth())),
+    queryKey: ["roles", debouncedSearch, page, perPage],
+    queryFn: async (): Promise<RolesPage> => {
+      const response = await rolesRolesIndex(
+        {
+          search: debouncedSearch || undefined,
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<RoleRow[]>(response) as RolesPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const permissionsQuery = useQuery({
@@ -231,12 +262,30 @@ export function RolesTab() {
     return <DataTableSkeleton columns={3} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         searchPlaceholder={tt("searchPlaceholder")}
         toolbar={
           canManage ? (

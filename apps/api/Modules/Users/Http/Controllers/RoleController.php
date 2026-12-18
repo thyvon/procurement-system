@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Users\Http\Requests\IndexRolesRequest;
 use Modules\Users\Http\Requests\StoreRoleRequest;
 use Modules\Users\Http\Requests\UpdateRoleRequest;
 use Modules\Users\Http\Resources\RoleResource;
@@ -19,11 +19,25 @@ class RoleController extends Controller
 {
     public function __construct(private readonly RoleRepositoryInterface $roles) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexRolesRequest $request): JsonResponse
     {
         $this->authorize('viewAny', Role::class);
 
-        return RoleResource::collection($this->roles->allForGuard('sanctum'));
+        $paginator = $this->roles->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+        );
+
+        return ApiResponse::success(
+            RoleResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function store(StoreRoleRequest $request): JsonResponse

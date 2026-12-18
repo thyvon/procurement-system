@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Modules\Approvals\Http\Requests\IndexApprovalFlowsRequest;
 use Modules\Approvals\Http\Requests\StoreApprovalFlowRequest;
 use Modules\Approvals\Http\Requests\UpdateApprovalFlowRequest;
 use Modules\Approvals\Http\Resources\ApprovalFlowResource;
@@ -18,17 +19,44 @@ class ApprovalFlowController extends Controller
         private readonly ApprovalFlowService $service,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(IndexApprovalFlowsRequest $request): JsonResponse
     {
         $this->authorize('viewAny', ApprovalFlow::class);
 
-        $flows = ApprovalFlow::query()
-            ->with(['steps', 'setting'])
+        $query = ApprovalFlow::query()->with(['steps', 'setting']);
+
+        $search = $request->string('search')->toString();
+        if ($search !== '') {
+            $query->where(function ($inner) use ($search) {
+                $inner->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        $paginator = $query
             ->orderBy('min_amount')
             ->orderBy('created_at')
-            ->get();
+            ->orderBy('id')
+            ->paginate(
+                (int) $request->integer('per_page', 100),
+                ['*'],
+                'page',
+                (int) $request->integer('page', 1),
+            );
 
-        return ApiResponse::success(ApprovalFlowResource::collection($flows));
+        return ApiResponse::success(
+            ApprovalFlowResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function store(StoreApprovalFlowRequest $request): JsonResponse

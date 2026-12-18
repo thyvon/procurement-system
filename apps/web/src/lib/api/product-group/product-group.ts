@@ -28,6 +28,7 @@ import type {
   ModelNotFoundExceptionResponse,
   ProductsGroupsDestroy200,
   ProductsGroupsIndex200,
+  ProductsGroupsIndexParams,
   ProductsGroupsShow200,
   ProductsGroupsStore201,
   StoreProductGroupRequest,
@@ -64,26 +65,38 @@ export type productsGroupsIndexResponse401 = {
   status: 401
 }
 
+export type productsGroupsIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type productsGroupsIndexResponseSuccess = (productsGroupsIndexResponse200) & {
   headers: Headers;
 };
-export type productsGroupsIndexResponseError = (productsGroupsIndexResponse401) & {
+export type productsGroupsIndexResponseError = (productsGroupsIndexResponse401 | productsGroupsIndexResponse422) & {
   headers: Headers;
 };
 
 export type productsGroupsIndexResponse = (productsGroupsIndexResponseSuccess | productsGroupsIndexResponseError)
 
-export const getProductsGroupsIndexUrl = () => {
+export const getProductsGroupsIndexUrl = (params?: ProductsGroupsIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/groups`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/groups?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/groups`
 }
 
-export const productsGroupsIndex = async ( options?: RequestInit): Promise<productsGroupsIndexResponse> => {
+export const productsGroupsIndex = async (params?: ProductsGroupsIndexParams, options?: RequestInit): Promise<productsGroupsIndexResponse> => {
 
-  const res = await fetch(getProductsGroupsIndexUrl(),
+  const res = await fetch(getProductsGroupsIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -103,23 +116,23 @@ export const productsGroupsIndex = async ( options?: RequestInit): Promise<produ
 
 
 
-export const getProductsGroupsIndexQueryKey = () => {
+export const getProductsGroupsIndexQueryKey = (params?: ProductsGroupsIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/groups`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/groups`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getProductsGroupsIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsGroupsIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsGroupsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsGroupsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsGroupsIndex>>> = ({ signal }) => productsGroupsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsGroupsIndex>>> = ({ signal }) => productsGroupsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -129,11 +142,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsGroupsIndexQueryResult = NonNullable<Awaited<ReturnType<typeof productsGroupsIndex>>>
-export type ProductsGroupsIndexQueryError = AuthenticationExceptionResponse
+export type ProductsGroupsIndexQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>> & Pick<
+export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsGroupsIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsGroupsIndex>>,
           TError,
@@ -142,8 +155,8 @@ export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof product
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>> & Pick<
+export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsGroupsIndex>>,
           TError,
@@ -152,17 +165,17 @@ export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof product
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsGroupsIndexQueryOptions(options)
+  const queryOptions = getProductsGroupsIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -174,16 +187,16 @@ export function useProductsGroupsIndex<TData = Awaited<ReturnType<typeof product
 
 
 
-export const getProductsGroupsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsGroupsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsGroupsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsGroupsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsGroupsIndex>>> = ({ signal }) => productsGroupsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsGroupsIndex>>> = ({ signal }) => productsGroupsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -193,28 +206,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsGroupsIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof productsGroupsIndex>>>
-export type ProductsGroupsIndexSuspenseQueryError = AuthenticationExceptionResponse
+export type ProductsGroupsIndexSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsGroupsIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsGroupsIndexSuspense<TData = Awaited<ReturnType<typeof productsGroupsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsGroupsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsGroupsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsGroupsIndexSuspenseQueryOptions(options)
+  const queryOptions = getProductsGroupsIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

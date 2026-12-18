@@ -4,7 +4,7 @@ namespace Modules\Products\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Products\Http\Requests\IndexLookupRequest;
 use Modules\Products\Http\Requests\StoreProductGroupRequest;
 use Modules\Products\Http\Requests\UpdateProductGroupRequest;
 use Modules\Products\Http\Resources\ProductGroupResource;
@@ -21,9 +21,9 @@ class ProductGroupController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreProductGroupRequest $request): JsonResponse

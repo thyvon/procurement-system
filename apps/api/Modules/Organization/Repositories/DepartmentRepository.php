@@ -3,7 +3,7 @@
 namespace Modules\Organization\Repositories;
 
 use App\Support\Repository\BaseRepository;
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Organization\Models\Department;
 
 class DepartmentRepository extends BaseRepository implements DepartmentRepositoryInterface
@@ -13,8 +13,18 @@ class DepartmentRepository extends BaseRepository implements DepartmentRepositor
         parent::__construct($model);
     }
 
-    public function paginate(int $perPage = 20): CursorPaginator
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()->with('divisions:id')->orderBy('name')->cursorPaginate($perPage);
+        $query = $this->applySearch($this->query(), $search, ['name', 'short_code']);
+
+        if ($isActive !== null) {
+            $query->where('is_active', $isActive);
+        }
+
+        return $query
+            ->with('divisions:id')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 }

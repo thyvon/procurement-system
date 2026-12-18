@@ -28,6 +28,7 @@ import type {
   ModelNotFoundExceptionResponse,
   ProductsUomsDestroy200,
   ProductsUomsIndex200,
+  ProductsUomsIndexParams,
   ProductsUomsShow200,
   ProductsUomsStore201,
   ProductsUomsUpdate200,
@@ -70,26 +71,38 @@ export type productsUomsIndexResponse403 = {
   status: 403
 }
 
+export type productsUomsIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type productsUomsIndexResponseSuccess = (productsUomsIndexResponse200) & {
   headers: Headers;
 };
-export type productsUomsIndexResponseError = (productsUomsIndexResponse401 | productsUomsIndexResponse403) & {
+export type productsUomsIndexResponseError = (productsUomsIndexResponse401 | productsUomsIndexResponse403 | productsUomsIndexResponse422) & {
   headers: Headers;
 };
 
 export type productsUomsIndexResponse = (productsUomsIndexResponseSuccess | productsUomsIndexResponseError)
 
-export const getProductsUomsIndexUrl = () => {
+export const getProductsUomsIndexUrl = (params?: ProductsUomsIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/uoms`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/uoms?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/uoms`
 }
 
-export const productsUomsIndex = async ( options?: RequestInit): Promise<productsUomsIndexResponse> => {
+export const productsUomsIndex = async (params?: ProductsUomsIndexParams, options?: RequestInit): Promise<productsUomsIndexResponse> => {
 
-  const res = await fetch(getProductsUomsIndexUrl(),
+  const res = await fetch(getProductsUomsIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -109,23 +122,23 @@ export const productsUomsIndex = async ( options?: RequestInit): Promise<product
 
 
 
-export const getProductsUomsIndexQueryKey = () => {
+export const getProductsUomsIndexQueryKey = (params?: ProductsUomsIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/uoms`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/products/uoms`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getProductsUomsIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsUomsIndexQueryOptions = <TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ProductsUomsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsUomsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsUomsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsUomsIndex>>> = ({ signal }) => productsUomsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsUomsIndex>>> = ({ signal }) => productsUomsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -135,11 +148,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsUomsIndexQueryResult = NonNullable<Awaited<ReturnType<typeof productsUomsIndex>>>
-export type ProductsUomsIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ProductsUomsIndexQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>> & Pick<
+export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsUomsIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsUomsIndex>>,
           TError,
@@ -148,8 +161,8 @@ export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsU
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>> & Pick<
+export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof productsUomsIndex>>,
           TError,
@@ -158,17 +171,17 @@ export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsU
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsUomsIndexQueryOptions(options)
+  const queryOptions = getProductsUomsIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -180,16 +193,16 @@ export function useProductsUomsIndex<TData = Awaited<ReturnType<typeof productsU
 
 
 
-export const getProductsUomsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getProductsUomsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(params?: ProductsUomsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProductsUomsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProductsUomsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsUomsIndex>>> = ({ signal }) => productsUomsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productsUomsIndex>>> = ({ signal }) => productsUomsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -199,28 +212,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type ProductsUomsIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof productsUomsIndex>>>
-export type ProductsUomsIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse
+export type ProductsUomsIndexSuspenseQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
 
 
-export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  ProductsUomsIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useProductsUomsIndexSuspense<TData = Awaited<ReturnType<typeof productsUomsIndex>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ params?: ProductsUomsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof productsUomsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProductsUomsIndexSuspenseQueryOptions(options)
+  const queryOptions = getProductsUomsIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

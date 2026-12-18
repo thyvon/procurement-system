@@ -4,8 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { UomResource } from './uomResource';
+import type { ProductsUomsIndex200Meta } from './productsUomsIndex200Meta';
 
 export type ProductsUomsIndex200 = {
-  data: UomResource[];
+  data: unknown[];
+  meta: ProductsUomsIndex200Meta;
 };

@@ -2,7 +2,7 @@
 
 namespace App\Support\Repository;
 
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 
 interface RepositoryInterface
@@ -15,9 +15,13 @@ interface RepositoryInterface
     public function all(): array;
 
     /**
-     * @return CursorPaginator<int, Model>
+     * Offset-paginated page, optionally filtered by a LIKE search across
+     * the repository's searchable columns and by the `is_active` flag
+     * (repositories without that column ignore `$isActive`).
+     *
+     * @return LengthAwarePaginator<int, Model>
      */
-    public function paginate(int $perPage = 20): CursorPaginator;
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator;
 
     /**
      * @param  array<string, mixed>  $attributes

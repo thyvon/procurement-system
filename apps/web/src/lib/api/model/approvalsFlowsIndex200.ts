@@ -4,10 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { ApprovalsFlowsIndex200DataItem } from './approvalsFlowsIndex200DataItem';
+import type { ApprovalsFlowsIndex200Meta } from './approvalsFlowsIndex200Meta';
 
 export type ApprovalsFlowsIndex200 = {
-  data: ApprovalsFlowsIndex200DataItem[];
-  /** @nullable */
-  meta: null;
+  data: unknown[];
+  meta: ApprovalsFlowsIndex200Meta;
 };

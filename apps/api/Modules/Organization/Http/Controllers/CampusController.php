@@ -4,7 +4,7 @@ namespace Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Organization\Http\Requests\IndexLookupRequest;
 use Modules\Organization\Http\Requests\StoreCampusRequest;
 use Modules\Organization\Http\Requests\UpdateCampusRequest;
 use Modules\Organization\Http\Resources\CampusResource;
@@ -21,9 +21,9 @@ class CampusController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreCampusRequest $request): JsonResponse

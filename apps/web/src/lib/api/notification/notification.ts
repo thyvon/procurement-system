@@ -26,9 +26,11 @@ import type {
   AuthenticationExceptionResponse,
   ModelNotFoundExceptionResponse,
   NotificationsIndex200,
+  NotificationsIndexParams,
   NotificationsRead200,
   NotificationsReadAll200,
-  NotificationsUnreadCount200
+  NotificationsUnreadCount200,
+  ValidationExceptionResponse
 } from '../model';
 
 
@@ -352,26 +354,38 @@ export type notificationsIndexResponse401 = {
   status: 401
 }
 
+export type notificationsIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type notificationsIndexResponseSuccess = (notificationsIndexResponse200) & {
   headers: Headers;
 };
-export type notificationsIndexResponseError = (notificationsIndexResponse401) & {
+export type notificationsIndexResponseError = (notificationsIndexResponse401 | notificationsIndexResponse422) & {
   headers: Headers;
 };
 
 export type notificationsIndexResponse = (notificationsIndexResponseSuccess | notificationsIndexResponseError)
 
-export const getNotificationsIndexUrl = () => {
+export const getNotificationsIndexUrl = (params?: NotificationsIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications`
 }
 
-export const notificationsIndex = async ( options?: RequestInit): Promise<notificationsIndexResponse> => {
+export const notificationsIndex = async (params?: NotificationsIndexParams, options?: RequestInit): Promise<notificationsIndexResponse> => {
 
-  const res = await fetch(getNotificationsIndexUrl(),
+  const res = await fetch(getNotificationsIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -391,23 +405,23 @@ export const notificationsIndex = async ( options?: RequestInit): Promise<notifi
 
 
 
-export const getNotificationsIndexQueryKey = () => {
+export const getNotificationsIndexQueryKey = (params?: NotificationsIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getNotificationsIndexQueryOptions = <TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getNotificationsIndexQueryOptions = <TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: NotificationsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getNotificationsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getNotificationsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof notificationsIndex>>> = ({ signal }) => notificationsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof notificationsIndex>>> = ({ signal }) => notificationsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -417,11 +431,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type NotificationsIndexQueryResult = NonNullable<Awaited<ReturnType<typeof notificationsIndex>>>
-export type NotificationsIndexQueryError = AuthenticationExceptionResponse
+export type NotificationsIndexQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>> & Pick<
+export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  NotificationsIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof notificationsIndex>>,
           TError,
@@ -430,8 +444,8 @@ export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notifica
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>> & Pick<
+export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof notificationsIndex>>,
           TError,
@@ -440,17 +454,17 @@ export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notifica
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getNotificationsIndexQueryOptions(options)
+  const queryOptions = getNotificationsIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -462,16 +476,16 @@ export function useNotificationsIndex<TData = Awaited<ReturnType<typeof notifica
 
 
 
-export const getNotificationsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getNotificationsIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: NotificationsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getNotificationsIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getNotificationsIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof notificationsIndex>>> = ({ signal }) => notificationsIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof notificationsIndex>>> = ({ signal }) => notificationsIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -481,28 +495,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type NotificationsIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof notificationsIndex>>>
-export type NotificationsIndexSuspenseQueryError = AuthenticationExceptionResponse
+export type NotificationsIndexSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  NotificationsIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useNotificationsIndexSuspense<TData = Awaited<ReturnType<typeof notificationsIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: NotificationsIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof notificationsIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getNotificationsIndexSuspenseQueryOptions(options)
+  const queryOptions = getNotificationsIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

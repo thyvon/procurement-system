@@ -28,6 +28,7 @@ import type {
   ModelNotFoundExceptionResponse,
   OrganizationCampusesDestroy200,
   OrganizationCampusesIndex200,
+  OrganizationCampusesIndexParams,
   OrganizationCampusesShow200,
   OrganizationCampusesStore201,
   StoreCampusRequest,
@@ -64,26 +65,38 @@ export type organizationCampusesIndexResponse401 = {
   status: 401
 }
 
+export type organizationCampusesIndexResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
 export type organizationCampusesIndexResponseSuccess = (organizationCampusesIndexResponse200) & {
   headers: Headers;
 };
-export type organizationCampusesIndexResponseError = (organizationCampusesIndexResponse401) & {
+export type organizationCampusesIndexResponseError = (organizationCampusesIndexResponse401 | organizationCampusesIndexResponse422) & {
   headers: Headers;
 };
 
 export type organizationCampusesIndexResponse = (organizationCampusesIndexResponseSuccess | organizationCampusesIndexResponseError)
 
-export const getOrganizationCampusesIndexUrl = () => {
+export const getOrganizationCampusesIndexUrl = (params?: OrganizationCampusesIndexParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/campuses`
+  return stringifiedParams.length > 0 ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/campuses?${stringifiedParams}` : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/campuses`
 }
 
-export const organizationCampusesIndex = async ( options?: RequestInit): Promise<organizationCampusesIndexResponse> => {
+export const organizationCampusesIndex = async (params?: OrganizationCampusesIndexParams, options?: RequestInit): Promise<organizationCampusesIndexResponse> => {
 
-  const res = await fetch(getOrganizationCampusesIndexUrl(),
+  const res = await fetch(getOrganizationCampusesIndexUrl(params),
   {
     ...options,
     method: 'GET'
@@ -103,23 +116,23 @@ export const organizationCampusesIndex = async ( options?: RequestInit): Promise
 
 
 
-export const getOrganizationCampusesIndexQueryKey = () => {
+export const getOrganizationCampusesIndexQueryKey = (params?: OrganizationCampusesIndexParams,) => {
     return [
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/campuses`
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/organization/campuses`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getOrganizationCampusesIndexQueryOptions = <TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getOrganizationCampusesIndexQueryOptions = <TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationCampusesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationCampusesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationCampusesIndex>>> = ({ signal }) => organizationCampusesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationCampusesIndex>>> = ({ signal }) => organizationCampusesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -129,11 +142,11 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type OrganizationCampusesIndexQueryResult = NonNullable<Awaited<ReturnType<typeof organizationCampusesIndex>>>
-export type OrganizationCampusesIndexQueryError = AuthenticationExceptionResponse
+export type OrganizationCampusesIndexQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>> & Pick<
+export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  OrganizationCampusesIndexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationCampusesIndex>>,
           TError,
@@ -142,8 +155,8 @@ export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof o
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>> & Pick<
+export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof organizationCampusesIndex>>,
           TError,
@@ -152,17 +165,17 @@ export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof o
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getOrganizationCampusesIndexQueryOptions(options)
+  const queryOptions = getOrganizationCampusesIndexQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -174,16 +187,16 @@ export function useOrganizationCampusesIndex<TData = Awaited<ReturnType<typeof o
 
 
 
-export const getOrganizationCampusesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export const getOrganizationCampusesIndexSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOrganizationCampusesIndexQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getOrganizationCampusesIndexQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationCampusesIndex>>> = ({ signal }) => organizationCampusesIndex({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationCampusesIndex>>> = ({ signal }) => organizationCampusesIndex(params, { signal, ...fetchOptions });
 
 
 
@@ -193,28 +206,28 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type OrganizationCampusesIndexSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof organizationCampusesIndex>>>
-export type OrganizationCampusesIndexSuspenseQueryError = AuthenticationExceptionResponse
+export type OrganizationCampusesIndexSuspenseQueryError = AuthenticationExceptionResponse | ValidationExceptionResponse
 
 
-export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params: undefined |  OrganizationCampusesIndexParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
+export function useOrganizationCampusesIndexSuspense<TData = Awaited<ReturnType<typeof organizationCampusesIndex>>, TError = AuthenticationExceptionResponse | ValidationExceptionResponse>(
+ params?: OrganizationCampusesIndexParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof organizationCampusesIndex>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getOrganizationCampusesIndexSuspenseQueryOptions(options)
+  const queryOptions = getOrganizationCampusesIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

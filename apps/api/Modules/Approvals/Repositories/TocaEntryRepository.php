@@ -3,6 +3,7 @@
 namespace Modules\Approvals\Repositories;
 
 use App\Support\Repository\BaseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Approvals\Models\TocaEntry;
 
 class TocaEntryRepository extends BaseRepository implements TocaEntryRepositoryInterface
@@ -12,17 +13,14 @@ class TocaEntryRepository extends BaseRepository implements TocaEntryRepositoryI
         parent::__construct($model);
     }
 
-    /**
-     * @return array<int, TocaEntry>
-     */
-    public function allWithUsers(): array
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()
+        return $this->applySearch($this->query(), $search, ['name'])
             ->with('users:id,name')
             ->orderBy('subject_type')
             ->orderBy('min_amount')
             ->orderBy('name')
-            ->get()
-            ->all();
+            ->orderBy('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 }

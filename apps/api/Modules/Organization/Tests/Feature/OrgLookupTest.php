@@ -202,3 +202,37 @@ it('lists departments without exposing other entities', function () {
 it('requires authentication for organization lookups', function () {
     $this->getJson('/api/v1/organization/campuses')->assertStatus(401);
 });
+
+it('paginates and searches the campus list', function () {
+    $admin = $this->actingAs($this->admin, 'sanctum');
+
+    foreach (['Alpha Campus', 'Beta Campus', 'Gamma Campus'] as $name) {
+        $admin->postJson('/api/v1/organization/campuses', ['name' => $name])->assertStatus(201);
+    }
+
+    $admin->postJson('/api/v1/organization/campuses', ['name' => 'Retired Campus', 'is_active' => false])
+        ->assertStatus(201);
+
+    $admin->getJson('/api/v1/organization/campuses?per_page=2&page=1')
+        ->assertOk()
+        ->assertJsonStructure(['data', 'meta' => ['page', 'perPage', 'total']])
+        ->assertJsonPath('meta.page', 1)
+        ->assertJsonPath('meta.perPage', 2)
+        ->assertJsonPath('meta.total', 4)
+        ->assertJsonCount(2, 'data');
+
+    $admin->getJson('/api/v1/organization/campuses?per_page=2&page=2')
+        ->assertOk()
+        ->assertJsonPath('meta.page', 2)
+        ->assertJsonCount(2, 'data');
+
+    $admin->getJson('/api/v1/organization/campuses?search=Beta')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.name', 'Beta Campus');
+
+    $admin->getJson('/api/v1/organization/campuses?is_active=false')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.name', 'Retired Campus');
+});

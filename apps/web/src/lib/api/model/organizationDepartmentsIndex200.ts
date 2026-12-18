@@ -4,7 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
+import type { OrganizationDepartmentsIndex200Meta } from './organizationDepartmentsIndex200Meta';
 
 export type OrganizationDepartmentsIndex200 = {
-  data: string[];
+  data: string;
+  meta: OrganizationDepartmentsIndex200Meta;
 };

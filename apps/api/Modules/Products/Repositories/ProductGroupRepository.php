@@ -3,7 +3,7 @@
 namespace Modules\Products\Repositories;
 
 use App\Support\Repository\BaseRepository;
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Products\Models\ProductGroup;
 
 class ProductGroupRepository extends BaseRepository implements ProductGroupRepositoryInterface
@@ -13,8 +13,17 @@ class ProductGroupRepository extends BaseRepository implements ProductGroupRepos
         parent::__construct($model);
     }
 
-    public function paginate(int $perPage = 20): CursorPaginator
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()->orderBy('name')->cursorPaginate($perPage);
+        $query = $this->applySearch($this->query(), $search, ['name', 'code']);
+
+        if ($isActive !== null) {
+            $query->where('is_active', $isActive);
+        }
+
+        return $query
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 }

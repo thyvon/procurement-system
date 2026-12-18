@@ -3,6 +3,7 @@
 namespace Modules\Users\Repositories;
 
 use App\Support\Repository\BaseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Spatie\Permission\Models\Role;
 
 class RoleRepository extends BaseRepository implements RoleRepositoryInterface
@@ -12,16 +13,13 @@ class RoleRepository extends BaseRepository implements RoleRepositoryInterface
         parent::__construct($model);
     }
 
-    /**
-     * @return array<int, Role>
-     */
-    public function allForGuard(string $guard = 'sanctum'): array
+    public function paginate(int $perPage = 20, int $page = 1, ?string $search = null, ?bool $isActive = null): LengthAwarePaginator
     {
-        return $this->query()
-            ->where('guard_name', $guard)
+        return $this->applySearch($this->query(), $search, ['name'])
+            ->where('guard_name', 'sanctum')
             ->with('permissions')
             ->orderBy('name')
-            ->get()
-            ->all();
+            ->orderBy('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 }

@@ -236,7 +236,7 @@ export function AdvanceLiquidationForm({
     queryKey: ["campuses"],
     queryFn: async () =>
       unwrap<{ id: string; name: string; isActive: boolean }[]>(
-        await organizationCampusesIndex(withAuth())
+        await organizationCampusesIndex(undefined, withAuth())
       ),
     staleTime: 5 * 60 * 1000,
   });
@@ -244,7 +244,7 @@ export function AdvanceLiquidationForm({
     queryKey: ["divisions"],
     queryFn: async () =>
       unwrap<{ id: string; name: string; isActive: boolean }[]>(
-        await organizationDivisionsIndex(withAuth())
+        await organizationDivisionsIndex(undefined, withAuth())
       ),
     staleTime: 5 * 60 * 1000,
   });
@@ -253,7 +253,7 @@ export function AdvanceLiquidationForm({
     queryFn: async () =>
       unwrap<
         { id: string; name: string; isActive: boolean; divisionIds?: string[] }[]
-      >(await organizationDepartmentsIndex(withAuth())),
+      >(await organizationDepartmentsIndex(undefined, withAuth())),
     staleTime: 5 * 60 * 1000,
   });
 

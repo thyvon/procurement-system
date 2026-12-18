@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
+use Modules\Products\Http\Requests\IndexLookupRequest;
 use Modules\Products\Http\Requests\StoreProductCategoryRequest;
 use Modules\Products\Http\Requests\UpdateProductCategoryRequest;
 use Modules\Products\Http\Resources\ProductCategoryResource;
@@ -29,9 +30,9 @@ class ProductCategoryController extends Controller
         return ProductCategoryResource::collection(collect($this->repo->tree()));
     }
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreProductCategoryRequest $request): JsonResponse

@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -10,7 +10,7 @@ import {
   approvalsFlowsDestroy,
   approvalsFlowsIndex,
 } from "@/lib/api/approval-flow/approval-flow"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { useMe } from "@/hooks/use-me"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
@@ -35,6 +35,11 @@ import {
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 import { FlowDialog, type ApprovalFlowRow } from "./flow-dialog"
 
+type ApprovalFlowsPage = {
+  data: ApprovalFlowRow[]
+  meta?: { page: number; perPage: number; total: number }
+}
+
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -42,6 +47,17 @@ const money = new Intl.NumberFormat("en-US", {
 })
 
 const columnHelper = createColumnHelper<DataTableFeatures, ApprovalFlowRow>()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useFlowColumns({
   canManage,
@@ -157,14 +173,31 @@ export function FlowsTab() {
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canManage = permissions.includes("approvals.manage")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [search, setSearch] = useState("")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<ApprovalFlowRow | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ApprovalFlowRow | null>(null)
   const [formOpen, setFormOpen] = useState(false)
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const status = statusFilter === "all" ? undefined : statusFilter
+
   const query = useQuery({
-    queryKey: ["approvalFlows"],
-    queryFn: async () =>
-      unwrap<ApprovalFlowRow[]>(await approvalsFlowsIndex(withAuth())),
+    queryKey: ["approvalFlows", debouncedSearch, status, page, perPage],
+    queryFn: async (): Promise<ApprovalFlowsPage> => {
+      const response = await approvalsFlowsIndex(
+        {
+          search: debouncedSearch || undefined,
+          is_active: status === undefined ? undefined : status === "true",
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<ApprovalFlowRow[]>(response) as ApprovalFlowsPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const deleteMutation = useMutation({
@@ -190,16 +223,37 @@ export function FlowsTab() {
     return <DataTableSkeleton columns={6} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         searchPlaceholder={tt("searchPlaceholder")}
         filterColumn="isActive"
         filterValue={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(value) => {
+          setStatusFilter(value)
+          setPage(0)
+        }}
         filterOptions={[
           { label: tt("active"), value: "true" },
           { label: tt("inactive"), value: "false" },

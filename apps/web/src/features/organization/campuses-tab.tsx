@@ -1,7 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
@@ -30,13 +30,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { unwrap, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
 import { useMe } from "@/hooks/use-me"
 import { CampusDialog, type Campus } from "./components/campus-dialog"
 import { ImportDialog } from "./import-dialog"
 
+type CampusesPage = {
+  data: Campus[]
+  meta?: { page: number; perPage: number; total: number }
+}
+
 const columnHelper = createColumnHelper<DataTableFeatures, Campus>()
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+
+  return debounced
+}
 
 function useCampusColumns({
   canManage,
@@ -108,16 +124,33 @@ export function CampusesTab() {
   const meQuery = useMe()
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canManage = permissions.includes("campuses.manage")
+  const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(20)
   const [editing, setEditing] = useState<Campus | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Campus | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
 
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const status = statusFilter === "all" ? undefined : statusFilter
+
   const query = useQuery({
-    queryKey: ["campuses"],
-    queryFn: async () =>
-      unwrap<Campus[]>(await organizationCampusesIndex(withAuth())),
+    queryKey: ["campuses", debouncedSearch, status, page, perPage],
+    queryFn: async (): Promise<CampusesPage> => {
+      const response = await organizationCampusesIndex(
+        {
+          search: debouncedSearch || undefined,
+          is_active: status === undefined ? undefined : status === "true",
+          page: page + 1,
+          per_page: perPage,
+        },
+        withAuth()
+      )
+      return unwrapWithMeta<Campus[]>(response) as CampusesPage
+    },
+    placeholderData: keepPreviousData,
   })
 
   const deleteMutation = useMutation({
@@ -143,16 +176,37 @@ export function CampusesTab() {
     return <DataTableSkeleton columns={2} actions={1} />
   }
 
+  const meta = query.data?.meta ?? { page: page + 1, perPage, total: 0 }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DataTable
         columns={columns}
-        data={query.data ?? []}
-        searchColumn="name"
+        data={query.data?.data ?? []}
+        loading={query.isFetching}
+        serverSearch={{
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        serverPagination={{
+          page,
+          perPage,
+          total: meta.total,
+          onPaginationChange: (next) => {
+            setPage(next.page)
+            setPerPage(next.perPage)
+          },
+        }}
         searchPlaceholder={tt("searchPlaceholder")}
         filterColumn="isActive"
         filterValue={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(value) => {
+          setStatusFilter(value)
+          setPage(0)
+        }}
         filterOptions={[
           { label: tt("active"), value: "true" },
           { label: tt("inactive"), value: "false" },

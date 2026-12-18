@@ -4,8 +4,9 @@
  * Procurement
  * OpenAPI spec version: 0.0.1
  */
-import type { RoleResource } from './roleResource';
+import type { RolesRolesIndex200Meta } from './rolesRolesIndex200Meta';
 
 export type RolesRolesIndex200 = {
-  data: RoleResource[];
+  data: unknown[];
+  meta: RolesRolesIndex200Meta;
 };

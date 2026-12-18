@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Modules\Products\Http\Requests\IndexLookupRequest;
 use Modules\Products\Http\Requests\StoreMergeVariationRequest;
 use Modules\Products\Http\Requests\StoreVariationTemplateRequest;
 use Modules\Products\Http\Requests\UpdateVariationTemplateRequest;
@@ -28,11 +28,26 @@ class VariationController extends Controller
         private readonly VariationService $variation,
     ) {}
 
-    public function templateIndex(): AnonymousResourceCollection
+    public function templateIndex(IndexLookupRequest $request): JsonResponse
     {
         $this->authorize('viewAny', VariationTemplate::class);
 
-        return VariationTemplateResource::collection($this->templates->paginate(100));
+        $paginator = $this->templates->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+        );
+
+        return ApiResponse::success(
+            VariationTemplateResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function templateStore(StoreVariationTemplateRequest $request): JsonResponse

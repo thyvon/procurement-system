@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Modules\Approvals\Http\Requests\IndexTocaEntriesRequest;
 use Modules\Approvals\Http\Requests\StoreTocaEntryRequest;
 use Modules\Approvals\Http\Requests\UpdateTocaEntryRequest;
 use Modules\Approvals\Http\Resources\TocaEntryResource;
@@ -18,11 +19,25 @@ class TocaEntryController extends Controller
         private readonly TocaEntryRepositoryInterface $repo,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(IndexTocaEntriesRequest $request): JsonResponse
     {
         $this->authorize('viewAny', TocaEntry::class);
 
-        return ApiResponse::success(TocaEntryResource::collection($this->repo->allWithUsers()));
+        $paginator = $this->repo->paginate(
+            (int) $request->integer('per_page', 100),
+            (int) $request->integer('page', 1),
+            $request->string('search')->toString(),
+        );
+
+        return ApiResponse::success(
+            TocaEntryResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function store(StoreTocaEntryRequest $request): JsonResponse

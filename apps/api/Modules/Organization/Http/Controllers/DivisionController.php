@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Organization\Http\Requests\IndexLookupRequest;
 use Modules\Organization\Http\Requests\StoreDivisionRequest;
 use Modules\Organization\Http\Requests\UpdateDivisionRequest;
 use Modules\Organization\Http\Resources\DivisionResource;
@@ -25,9 +25,9 @@ class DivisionController extends Controller
         private readonly CodeGenerationService $codes,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexLookupRequest $request): JsonResponse
     {
-        return $this->doIndex();
+        return $this->doIndex($request);
     }
 
     public function store(StoreDivisionRequest $request): JsonResponse
